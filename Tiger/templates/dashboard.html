@@ -1,0 +1,157 @@
+{% extends "layout.html" %}
+{% block title %}儀表板 - 淡小虎教學助教{% endblock %}
+{% block content %}
+<h1>歡迎, {{ current_user.username }}!</h1>
+
+<div id="nav-buttons">
+    <button id="showGenerateQuestionsBtn" class="nav-btn active">生成題目</button>
+    <button id="showFreeChatBtn" class="nav-btn">自由對話</button>
+    <button id="showLessonPlanBtn" class="nav-btn">課程計劃</button>
+    <button id="showMindMapBtn" class="nav-btn">心智圖</button>
+    <button id="showTTestBtn" class="nav-btn">t檢定分析</button>
+</div>
+
+<div id="generateQuestionsSection" class="section">
+    <h2>生成題目</h2>
+    <form id="generateForm">
+        <div class="form-group">
+            <label for="keywordInput">關鍵字：</label>
+            <input type="text" id="keywordInput" name="keyword" required>
+        </div>
+        <div class="form-group">
+            <label for="singleChoiceCount">單選題數量：</label>
+            <input type="number" id="singleChoiceCount" name="singleChoiceCount" min="0" required>
+        </div>
+        <div class="form-group">
+            <label for="multipleChoiceCount">複選題數量：</label>
+            <input type="number" id="multipleChoiceCount" name="multipleChoiceCount" min="0" required>
+        </div>
+        <div class="form-group">
+            <label for="trueFalseCount">是非題數量：</label>
+            <input type="number" id="trueFalseCount" name="trueFalseCount" min="0" required>
+        </div>
+        <div class="form-group">
+            <label for="pdfInput">上傳 PDF 文件（可選）：</label>
+            <input type="file" id="pdfInput" name="pdfFile" accept=".pdf">
+        </div>
+        <div class="form-group">
+            <input type="checkbox" id="useKeywordCheckbox" name="useKeyword">
+            <label for="useKeywordCheckbox">使用關鍵字</label>
+        </div>
+        <button type="button" id="generateBtn">生成題目</button>
+    </form>
+    <div id="result"></div>
+    <button id="copyBtn" style="display: none;">複製題目</button>
+</div>
+
+<div id="freeChatSection" class="section hidden">
+    <h2>自由交談</h2>
+    <form id="chatForm">
+        <div class="form-group">
+            <label for="chatInput">您的問題：</label>
+            <textarea id="chatInput" name="message" required></textarea>
+        </div>
+        <button type="button" id="sendChatBtn">發送</button>
+    </form>
+    <div id="chatResult"></div>
+    <button id="copyChatBtn" style="display: none;">複製回答</button>
+</div>
+
+<div id="lessonPlanSection" class="section hidden">
+    <h2>生成教案</h2>
+    <form id="lessonPlanForm">
+        <div class="form-group">
+            <label for="lessonTopic">教學主題：</label>
+            <input type="text" id="lessonTopic" name="topic" required>
+        </div>
+        <div class="form-group">
+            <label for="grade">年級：</label>
+            <input type="text" id="grade" name="grade" required>
+        </div>
+        <div class="form-group">
+            <label for="duration">課程時長：</label>
+            <input type="text" id="duration" name="duration" required>
+        </div>
+        <div class="form-group">
+            <label for="teachingMode">教學方式：</label>
+            <select id="teachingMode" name="teachingMode" required>
+                <option value="">選擇教學方式</option>
+                <option value="傳統講授">傳統講授</option>
+                <option value="小組討論">小組討論</option>
+                <option value="專題導向">專題導向</option>
+                <option value="遊戲化學習">遊戲化學習</option>
+                <option value="自定義">自定義</option>
+            </select>
+        </div>
+        <button type="button" id="generateLessonPlanBtn">生成教案</button>
+    </form>
+    <div id="lessonPlanResult"></div>
+    <button id="copyLessonPlanBtn" style="display: none;">複製教案</button>
+</div>
+
+<div id="mindMapSection" class="section hidden">
+    <h2>生成心智圖</h2>
+    <div class="form-group">
+        <label for="mindMapTopic">心智圖主題：</label>
+        <input type="text" id="mindMapTopic" required>
+    </div>
+    <div class="form-group">
+        <label for="mindMapDepth">層級深度（1-5）：</label>
+        <input type="number" id="mindMapDepth" min="1" max="5" value="3" required>
+    </div>
+    <div class="form-group">
+        <label for="pdfFile">上傳 PDF 文件（可選）：</label>
+        <input type="file" id="pdfFile" accept=".pdf">
+    </div>
+    <button id="generateMindMapBtn">生成心智圖</button>
+    <div id="mindMapResult"></div>
+    <button id="copyMindMapBtn" style="display: none;">複製心智圖代碼</button>
+    <button id="downloadMindMapBtn" style="display: none;">下載心智圖</button>
+</div>
+
+<div id="tTestSection" class="section hidden">
+    <h2>t 檢定分析</h2>
+    
+    <!-- 資料格式範例 -->
+    <div class="data-format-example">
+        <h3>資料格式範例：</h3>
+        <p>請準備一個 CSV 文件，包含兩列數據，每列代表一個組別。例如：</p>
+        <pre>
+組別1,組別2
+23,27
+25,29
+21,28
+24,26
+22,25
+26,30
+24,28
+25,27
+23,29
+22,26
+        </pre>
+        <p>注意：</p>
+        <ul>
+            <li>文件應為 CSV 格式，可以用 Excel 或文本編輯器創建。</li>
+            <li>第一行應為標題行，標明每列的組別名稱。</li>
+            <li>兩組數據的數量不必相等，但每組至少需要兩個數值。</li>
+            <li>請確保數據只包含數字，不要包含其他文字或符號。</li>
+        </ul>
+    </div>
+
+    <form id="tTestForm" enctype="multipart/form-data">
+        <div class="form-group">
+            <label for="tTestFile">上傳 CSV 文件：</label>
+            <input type="file" id="tTestFile" name="tTestFile" accept=".csv" required>
+        </div>
+        <button type="submit">執行 t 檢定</button>
+    </form>
+
+    <div id="tTestResults"></div>
+</div>
+
+
+{% endblock %}
+
+{% block extra_js %}
+<!-- 如果需要額外的 JavaScript，可以在這裡添加 -->
+{% endblock %}
