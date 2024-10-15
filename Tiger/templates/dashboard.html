@@ -143,6 +143,13 @@
             <label for="tTestFile">上傳 CSV 文件：</label>
             <input type="file" id="tTestFile" name="tTestFile" accept=".csv" required>
         </div>
+        <div class="form-group">
+            <label for="testType">選擇 t 檢定類型：</label>
+            <select id="testType" name="testType" required>
+                <option value="independent">獨立樣本 t 檢定</option>
+                <option value="dependent">相依樣本 t 檢定</option>
+            </select>
+        </div>
         <button type="submit">執行 t 檢定</button>
     </form>
 

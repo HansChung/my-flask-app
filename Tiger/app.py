@@ -370,22 +370,33 @@ def create_app():
         if file.filename == '':
             return jsonify({'error': '沒有選擇文件'}), 400
 
+        # 從請求中獲取 test_type
+        test_type = request.form.get('testType', 'independent')
+
         if file:
             try:
                 df = pd.read_csv(file)
                 group1 = df.iloc[:, 0].dropna()
                 group2 = df.iloc[:, 1].dropna()
                 
-                t_statistic, p_value = stats.ttest_ind(group1, group2)
+                # 根據 test_type 選擇適當的 t 檢定
+                if test_type == 'independent':
+                    t_statistic, p_value = stats.ttest_ind(group1, group2)
+                elif test_type == 'dependent':
+                    t_statistic, p_value = stats.ttest_rel(group1, group2)
+                else:
+                    return jsonify({'error': '無效的測試類型'}), 400
                 
                 conclusion = "有顯著差異" if p_value < 0.05 else "沒有顯著差異"
                 
                 prompt = f"""
-                請根據以下 t 檢定結果撰寫一份簡短的分析報告：
+                請根據以下 t 檢定結果撰寫一份簡短的分析報告，並且要說明使用哪一個 t 檢定：
                 
                 t 值：{t_statistic:.4f}
                 p 值：{p_value:.4f}
                 結論：{conclusion}
+                
+                t 檢定類型：{'獨立' if test_type == 'independent' else '相依'}
                 
                 組別1的平均值：{group1.mean():.4f}
                 組別2的平均值：{group2.mean():.4f}

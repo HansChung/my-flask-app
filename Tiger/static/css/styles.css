@@ -199,3 +199,21 @@ footer {
 .data-format-example li {
     margin-bottom: 5px;
 }
+
+#tTestResults table {
+    border-collapse: collapse;
+    margin-bottom: 1em;
+}
+
+#tTestResults table td {
+    padding: 5px 10px;
+    border: 1px solid #ddd;
+}
+
+#tTestResults pre {
+    background-color: #f5f5f5;
+    border: 1px solid #ddd;
+    padding: 10px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+}

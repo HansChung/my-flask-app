@@ -50,14 +50,10 @@ document.addEventListener('DOMContentLoaded', function() {
 
     const showTTestBtn = document.getElementById('showTTestBtn');
     const tTestSection = document.getElementById('tTestSection');
-    const csvFileInput = document.getElementById('csvFile');
-    const testTypeSelect = document.getElementById('testType');
-    const analyzeTTestBtn = document.getElementById('analyzeTTestBtn');
-    const tTestResult = document.getElementById('tTestResult');
-    const tTestReport = document.getElementById('tTestReport');
-
     const tTestForm = document.getElementById('tTestForm');
     const tTestResults = document.getElementById('tTestResults');
+    const tTestFile = document.getElementById('tTestFile');
+    const testType = document.getElementById('testType');
 
     // UI 切換邏輯
     function showSection(sectionName) {
@@ -310,11 +306,14 @@ document.addEventListener('DOMContentLoaded', function() {
         URL.revokeObjectURL(svgUrl);
     });
 
+    // t 檢定功能
     tTestForm.addEventListener('submit', function(e) {
         e.preventDefault();
         console.log('T檢定表單已提交');
 
         const formData = new FormData(this);
+
+        tTestResults.innerHTML = '<p>正在進行 t 檢定分析...</p>';
 
         fetch('/perform_t_test', {
             method: 'POST',
@@ -333,16 +332,18 @@ document.addEventListener('DOMContentLoaded', function() {
             }
             tTestResults.innerHTML = `
                 <h3>T檢定結果</h3>
-                <p>t值: ${data.t_statistic}</p>
-                <p>p值: ${data.p_value}</p>
-                <p>結論: ${data.conclusion}</p>
+                <table>
+                    <tr><td>t值:</td><td>${data.t_statistic.toFixed(4)}</td></tr>
+                    <tr><td>p值:</td><td>${data.p_value.toFixed(4)}</td></tr>
+                    <tr><td>結論:</td><td>${data.conclusion}</td></tr>
+                </table>
                 <h4>分析報告</h4>
-                <p>${data.analysis_report}</p>
+                <pre>${data.analysis_report}</pre>
             `;
         })
         .catch(error => {
             console.error('執行T檢定時發生錯誤:', error);
-            tTestResults.innerHTML = `<p>執行T檢定時發生錯誤：${error.message}</p>`;
+            tTestResults.innerHTML = `<p class="error">執行T檢定時發生錯誤：${error.message}</p>`;
         });
     });
 
@@ -353,7 +354,4 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log(`${button.id}: ${button.classList.contains('active')}`);
         });
     }
-
-    // 確保有一個事件監聽器來切換到 t 檢定區塊
-    document.getElementById('showTTestBtn').addEventListener('click', () => showSection('tTest'));
 });
