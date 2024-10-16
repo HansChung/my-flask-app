@@ -11,6 +11,8 @@
     <button id="showTTestBtn" class="nav-btn">t檢定分析</button>
     <!-- 添加新的按鈕 -->
     <button id="showDiscussionFeedbackBtn" class="nav-btn">討論區回饋</button>
+    <button id="showCodeEvaluationBtn" class="nav-btn">程式碼評估</button>
+    <button id="showAssignmentBtn" class="nav-btn">出作業</button>
 </div>
 
 <div id="generateQuestionsSection" class="section">
@@ -174,6 +176,60 @@
     </form>
     <div id="feedbackResult"></div>
     <button id="copyFeedbackBtn" style="display: none;">複製回饋</button>
+</div>
+
+<!-- 添加新的部分 -->
+<div id="codeEvaluationSection" class="section hidden">
+    <h2>程式碼評估</h2>
+    <form id="codeEvaluationForm">
+        <div class="form-group">
+            <label for="programmingLanguage">程式語言：</label>
+            <select id="programmingLanguage" name="language" required>
+                <option value="python">Python</option>
+                <option value="java">Java</option>
+                <option value="javascript">JavaScript</option>
+                <option value="c++">C++</option>
+                <!-- 可以根據需要添加更多選項 -->
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="studentCode">學生程式碼：</label>
+            <textarea id="studentCode" name="studentCode" required rows="10"></textarea>
+        </div>
+        <button type="button" id="evaluateCodeBtn">評估程式碼</button>
+    </form>
+    <div id="codeEvaluationResult"></div>
+    <button id="copyCodeEvaluationBtn" style="display: none;">複製評估結果</button>
+</div>
+
+<!-- 添加新的部分 -->
+<div id="assignmentSection" class="section hidden">
+    <h2>出作業</h2>
+    <form id="assignmentForm">
+        <div class="form-group">
+            <label for="courseSubject">課程科目：</label>
+            <input type="text" id="courseSubject" name="courseSubject" required>
+        </div>
+        <div class="form-group">
+            <label for="gradeLevel">年級：</label>
+            <input type="text" id="gradeLevel" name="gradeLevel" required>
+        </div>
+        <div class="form-group">
+            <label for="difficultyLevel">難度（簡單/中等/困難）：</label>
+            <select id="difficultyLevel" name="difficultyLevel" required>
+                <option value="簡單">簡單</option>
+                <option value="中等">中等</option>
+                <option value="困難">困難</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="assignmentType">作業類型：</label>
+            <input type="text" id="assignmentType" name="assignmentType" required>
+        </div>
+        <button type="button" id="generateAssignmentBtn">生成作業</button>
+    </form>
+    <div id="assignmentResult"></div>
+    <button id="copyAssignmentBtn" style="display: none;">複製作業</button>
 </div>
 
 {% endblock %}

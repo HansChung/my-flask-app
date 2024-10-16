@@ -316,7 +316,7 @@ def create_app():
             if df.shape[1] < 2:
                 return jsonify({'error': 'CSV文件必須至少包含兩列數據'}), 400
 
-            # 執行t檢定
+            # ���行t檢定
             try:
                 if test_type == 'independent':
                     group1 = df.iloc[:, 0].dropna()
@@ -503,6 +503,74 @@ def create_app():
             return jsonify({'result': feedback}), 200, {'Content-Type': 'application/json; charset=utf-8'}
         except Exception as e:
             app.logger.error(f"Error in generate_discussion_feedback: {str(e)}")
+            return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
+
+    @app.route('/evaluate_code', methods=['POST'])
+    def evaluate_code():
+        try:
+            data = request.json
+            student_code = data.get('studentCode', '')
+            language = data.get('language', '')
+
+            prompt = f"""
+            請評估以下{language}程式碼，並提供以下內容：
+            1. 0-100的評分
+            2. 代碼的優點
+            3. 需要改進的地方
+            4. 具體的改進建議
+            5. 總結
+
+            學生代碼：
+            ```{language}
+            {student_code}
+            ```
+
+            請使用繁體中文回答，並保持專業、友善的語氣。
+            """
+
+            system_msg = "你是一位經驗豐富的程式設計教師，擅長評估和指導學生的程式碼。請使用台灣常用的繁體中文。"
+            
+            evaluation = call_azure_openai(prompt, system_msg)
+            
+            return jsonify({'result': evaluation}), 200, {'Content-Type': 'application/json; charset=utf-8'}
+        except Exception as e:
+            app.logger.error(f"Error in evaluate_code: {str(e)}")
+            return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
+
+    @app.route('/generate_assignment', methods=['POST'])
+    @login_required
+    def generate_assignment():
+        try:
+            data = request.json
+            course_subject = data.get('courseSubject', '')
+            grade_level = data.get('gradeLevel', '')
+            difficulty_level = data.get('difficultyLevel', '')
+            assignment_type = data.get('assignmentType', '')
+
+            prompt = f"""
+            請為以下條件生成一份作業：
+            課程科目：{course_subject}
+            年級：{grade_level}
+            難度：{difficulty_level}
+            作業類型：{assignment_type}
+
+            請提供以下內容：
+            1. 作業標題
+            2. 作業說明
+            3. 具體要求（至少3點）
+            4. 評分標準（至少3點）
+            5. 預計完成時間
+
+            請使用繁體中文，並確保作業內容適合該年級學生。
+            """
+
+            system_msg = "你是一位經驗豐富的教師，擅長設計適合不同年級和難度的作業。請使用台灣常用的繁體中文。"
+            
+            assignment = call_azure_openai(prompt, system_msg)
+            
+            return jsonify({'result': assignment}), 200, {'Content-Type': 'application/json; charset=utf-8'}
+        except Exception as e:
+            app.logger.error(f"Error in generate_assignment: {str(e)}")
             return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
 
     return app

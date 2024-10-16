@@ -64,10 +64,30 @@ document.addEventListener('DOMContentLoaded', function() {
     const feedbackResult = document.getElementById('feedbackResult');
     const copyFeedbackBtn = document.getElementById('copyFeedbackBtn');
 
+    // 獲取新的 DOM 元素
+    const showCodeEvaluationBtn = document.getElementById('showCodeEvaluationBtn');
+    const codeEvaluationSection = document.getElementById('codeEvaluationSection');
+    const evaluateCodeBtn = document.getElementById('evaluateCodeBtn');
+    const studentCode = document.getElementById('studentCode');
+    const programmingLanguage = document.getElementById('programmingLanguage');
+    const codeEvaluationResult = document.getElementById('codeEvaluationResult');
+    const copyCodeEvaluationBtn = document.getElementById('copyCodeEvaluationBtn');
+
+    // 獲取新的 DOM 元素
+    const showAssignmentBtn = document.getElementById('showAssignmentBtn');
+    const assignmentSection = document.getElementById('assignmentSection');
+    const generateAssignmentBtn = document.getElementById('generateAssignmentBtn');
+    const courseSubjectInput = document.getElementById('courseSubject');
+    const gradeLevelInput = document.getElementById('gradeLevel');
+    const difficultyLevelSelect = document.getElementById('difficultyLevel');
+    const assignmentTypeInput = document.getElementById('assignmentType');
+    const assignmentResult = document.getElementById('assignmentResult');
+    const copyAssignmentBtn = document.getElementById('copyAssignmentBtn');
+
     // UI 切換邏輯
     function showSection(sectionName) {
-        const sections = [generateQuestionsSection, freeChatSection, lessonPlanSection, mindMapSection, tTestSection, discussionFeedbackSection];
-        const buttons = [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn];
+        const sections = [generateQuestionsSection, freeChatSection, lessonPlanSection, mindMapSection, tTestSection, discussionFeedbackSection, codeEvaluationSection, assignmentSection];
+        const buttons = [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn, showCodeEvaluationBtn, showAssignmentBtn];
 
         sections.forEach(section => section.classList.add('hidden'));
         buttons.forEach(button => button.classList.remove('active'));
@@ -90,6 +110,8 @@ document.addEventListener('DOMContentLoaded', function() {
     showMindMapBtn.addEventListener('click', () => showSection('mindMap'));
     showTTestBtn.addEventListener('click', () => showSection('tTest'));
     showDiscussionFeedbackBtn.addEventListener('click', () => showSection('discussionFeedback'));
+    showCodeEvaluationBtn.addEventListener('click', () => showSection('codeEvaluation'));
+    showAssignmentBtn.addEventListener('click', () => showSection('assignment'));
 
     // 初始顯示生成題目部分
     showSection('generateQuestions');
@@ -164,7 +186,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // 生成教案功���
+    // 生成教案功能
     generateLessonPlanBtn.addEventListener('click', async function() {
         try {
             const topic = lessonTopicInput.value.trim();
@@ -398,10 +420,93 @@ document.addEventListener('DOMContentLoaded', function() {
     // 複製回饋功能
     copyFeedbackBtn.addEventListener('click', () => handleCopy(feedbackResult, '回饋'));
 
+    // 程式碼評估功能
+    evaluateCodeBtn.addEventListener('click', async function() {
+        try {
+            const code = studentCode.value.trim();
+            const language = programmingLanguage.value;
+
+            if (!code) {
+                throw new Error('請輸入程式碼');
+            }
+
+            codeEvaluationResult.innerText = '正在評估程式碼...';
+            copyCodeEvaluationBtn.style.display = 'none';
+
+            const response = await fetch('/evaluate_code', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ studentCode: code, language: language }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            codeEvaluationResult.innerHTML = data.result.replace(/\n/g, '<br>');
+            copyCodeEvaluationBtn.style.display = 'block';
+        } catch (error) {
+            console.error('Error:', error);
+            codeEvaluationResult.innerHTML = `<span class="error">評估程式碼時發生錯誤：${error.message}</span>`;
+            copyCodeEvaluationBtn.style.display = 'none';
+        }
+    });
+
+    // 複製評估結果
+    copyCodeEvaluationBtn.addEventListener('click', () => handleCopy(codeEvaluationResult, '評估結果'));
+
+    // 出作業功能
+    generateAssignmentBtn.addEventListener('click', async function() {
+        try {
+            const courseSubject = courseSubjectInput.value.trim();
+            const gradeLevel = gradeLevelInput.value.trim();
+            const difficultyLevel = difficultyLevelSelect.value;
+            const assignmentType = assignmentTypeInput.value.trim();
+
+            if (!courseSubject || !gradeLevel || !difficultyLevel || !assignmentType) {
+                throw new Error('請填寫所有必要的作業資訊');
+            }
+
+            assignmentResult.innerText = '正在生成作業...';
+            copyAssignmentBtn.style.display = 'none';
+
+            const response = await fetch('/generate_assignment', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    courseSubject: courseSubject,
+                    gradeLevel: gradeLevel,
+                    difficultyLevel: difficultyLevel,
+                    assignmentType: assignmentType
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            assignmentResult.innerHTML = data.result.replace(/\n/g, '<br>');
+            copyAssignmentBtn.style.display = 'block';
+        } catch (error) {
+            console.error('Error:', error);
+            assignmentResult.innerHTML = `<span class="error">生成作業時發生錯誤：${error.message}</span>`;
+            copyAssignmentBtn.style.display = 'none';
+        }
+    });
+
+    // 複製作業功能
+    copyAssignmentBtn.addEventListener('click', () => handleCopy(assignmentResult, '作業'));
+
     // 添加一個測試函數
     window.testButtonStates = function() {
         console.log('Current button states:');
-        [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn].forEach(button => {
+        [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn, showCodeEvaluationBtn, showAssignmentBtn].forEach(button => {
             console.log(`${button.id}: ${button.classList.contains('active')}`);
         });
     }
