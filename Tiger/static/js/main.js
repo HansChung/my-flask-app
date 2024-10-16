@@ -84,10 +84,21 @@ document.addEventListener('DOMContentLoaded', function() {
     const assignmentResult = document.getElementById('assignmentResult');
     const copyAssignmentBtn = document.getElementById('copyAssignmentBtn');
 
+    // 獲取新的 DOM 元素
+    const showRecommendationLetterBtn = document.getElementById('showRecommendationLetterBtn');
+    const recommendationLetterSection = document.getElementById('recommendationLetterSection');
+    const generateRecommendationLetterBtn = document.getElementById('generateRecommendationLetterBtn');
+    const studentNameInput = document.getElementById('studentName');
+    const studentAchievementsInput = document.getElementById('studentAchievements');
+    const recommendationPurposeInput = document.getElementById('recommendationPurpose');
+    const relationshipWithStudentInput = document.getElementById('relationshipWithStudent');
+    const recommendationLetterResult = document.getElementById('recommendationLetterResult');
+    const copyRecommendationLetterBtn = document.getElementById('copyRecommendationLetterBtn');
+
     // UI 切換邏輯
     function showSection(sectionName) {
-        const sections = [generateQuestionsSection, freeChatSection, lessonPlanSection, mindMapSection, tTestSection, discussionFeedbackSection, codeEvaluationSection, assignmentSection];
-        const buttons = [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn, showCodeEvaluationBtn, showAssignmentBtn];
+        const sections = [generateQuestionsSection, freeChatSection, lessonPlanSection, mindMapSection, tTestSection, discussionFeedbackSection, codeEvaluationSection, assignmentSection, recommendationLetterSection];
+        const buttons = [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn, showCodeEvaluationBtn, showAssignmentBtn, showRecommendationLetterBtn];
 
         sections.forEach(section => section.classList.add('hidden'));
         buttons.forEach(button => button.classList.remove('active'));
@@ -112,6 +123,7 @@ document.addEventListener('DOMContentLoaded', function() {
     showDiscussionFeedbackBtn.addEventListener('click', () => showSection('discussionFeedback'));
     showCodeEvaluationBtn.addEventListener('click', () => showSection('codeEvaluation'));
     showAssignmentBtn.addEventListener('click', () => showSection('assignment'));
+    showRecommendationLetterBtn.addEventListener('click', () => showSection('recommendationLetter'));
 
     // 初始顯示生成題目部分
     showSection('generateQuestions');
@@ -119,15 +131,25 @@ document.addEventListener('DOMContentLoaded', function() {
     // 生成題目功能
     generateBtn.addEventListener('click', async function() {
         try {
-            const formData = new FormData();
-            formData.append('keyword', keywordInput.value);
-            formData.append('singleChoiceCount', singleChoiceCountInput.value);
-            formData.append('multipleChoiceCount', multipleChoiceCountInput.value);
-            formData.append('trueFalseCount', trueFalseCountInput.value);
-            formData.append('useKeyword', useKeywordCheckbox.checked);
+            const keyword = keywordInput.value.trim();
+            const singleChoice = parseInt(singleChoiceCountInput.value);
+            const multipleChoice = parseInt(multipleChoiceCountInput.value);
+            const trueFalse = parseInt(trueFalseCountInput.value);
+            const useKeyword = useKeywordCheckbox.checked;
+            const language = languageSelect.value;  // 獲取選擇的語言
 
-            if (pdfInput.files[0]) {
-                formData.append('pdfFile', pdfInput.files[0]);
+            if (isNaN(singleChoice) || isNaN(multipleChoice) || isNaN(trueFalse)) {
+                const errorMessages = {
+                    'zh-TW': '請輸入有效的題目數量',
+                    'en': 'Please enter valid question counts',
+                    'ja': '有効な問題数を入力してください',
+                    'ko': '유효한 문제 수를 입력해 주세요',
+                    'es': 'Por favor, ingrese cantidades válidas de preguntas',
+                    'de': 'Bitte geben Sie gültige Fragenanzahlen ein',
+                    'fr': 'Veuillez entrer des nombres de questions valides',
+                    'ru': 'Пожалуйста, введите допустимое количество вопросов'
+                };
+                throw new Error(errorMessages[language] || errorMessages['zh-TW']);
             }
 
             resultDiv.innerText = '正在生成題目...';
@@ -135,7 +157,17 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const response = await fetch('/generate_questions', {
                 method: 'POST',
-                body: formData
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    keyword: keyword,
+                    singleChoiceCount: singleChoice,
+                    multipleChoiceCount: multipleChoice,
+                    trueFalseCount: trueFalse,
+                    useKeyword: useKeyword,
+                    language: language  // 添加語言參數
+                }),
             });
 
             if (!response.ok) {
@@ -147,7 +179,17 @@ document.addEventListener('DOMContentLoaded', function() {
             copyBtn.style.display = 'block';
         } catch (error) {
             console.error('Error:', error);
-            resultDiv.innerHTML = `<span class="error">生成題目時發生錯誤：${error.message}</span>`;
+            const errorPrefix = {
+                'zh-TW': '生成題目時發生錯誤：',
+                'en': 'Error generating questions: ',
+                'ja': '問題生成中にエラーが発生しました：',
+                'ko': '문제 생성 중 오류 발생: ',
+                'es': 'Error al generar preguntas: ',
+                'de': 'Fehler beim Generieren von Fragen: ',
+                'fr': 'Erreur lors de la génération des questions : ',
+                'ru': 'Ошибка при создании вопросов: '
+            };
+            resultDiv.innerHTML = `<span class="error">${errorPrefix[language] || errorPrefix['zh-TW']}${error.message}</span>`;
             copyBtn.style.display = 'none';
         }
     });
@@ -503,10 +545,55 @@ document.addEventListener('DOMContentLoaded', function() {
     // 複製作業功能
     copyAssignmentBtn.addEventListener('click', () => handleCopy(assignmentResult, '作業'));
 
+    // 寫推薦函功能
+    generateRecommendationLetterBtn.addEventListener('click', async function() {
+        try {
+            const studentName = studentNameInput.value.trim();
+            const studentAchievements = studentAchievementsInput.value.trim();
+            const recommendationPurpose = recommendationPurposeInput.value.trim();
+            const relationshipWithStudent = relationshipWithStudentInput.value.trim();
+
+            if (!studentName || !studentAchievements || !recommendationPurpose || !relationshipWithStudent) {
+                throw new Error('請填寫所有必要的推薦函資訊');
+            }
+
+            recommendationLetterResult.innerText = '正在生成推薦函...';
+            copyRecommendationLetterBtn.style.display = 'none';
+
+            const response = await fetch('/generate_recommendation_letter', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    studentName: studentName,
+                    studentAchievements: studentAchievements,
+                    recommendationPurpose: recommendationPurpose,
+                    relationshipWithStudent: relationshipWithStudent
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            recommendationLetterResult.innerHTML = data.result.replace(/\n/g, '<br>');
+            copyRecommendationLetterBtn.style.display = 'block';
+        } catch (error) {
+            console.error('Error:', error);
+            recommendationLetterResult.innerHTML = `<span class="error">生成推薦函時發生錯誤：${error.message}</span>`;
+            copyRecommendationLetterBtn.style.display = 'none';
+        }
+    });
+
+    // 複製推薦函功能
+    copyRecommendationLetterBtn.addEventListener('click', () => handleCopy(recommendationLetterResult, '推薦函'));
+
     // 添加一個測試函數
     window.testButtonStates = function() {
         console.log('Current button states:');
-        [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn, showCodeEvaluationBtn, showAssignmentBtn].forEach(button => {
+        [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn, showCodeEvaluationBtn, showAssignmentBtn, showRecommendationLetterBtn].forEach(button => {
             console.log(`${button.id}: ${button.classList.contains('active')}`);
         });
     }

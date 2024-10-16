@@ -13,6 +13,7 @@
     <button id="showDiscussionFeedbackBtn" class="nav-btn">討論區回饋</button>
     <button id="showCodeEvaluationBtn" class="nav-btn">程式碼評估</button>
     <button id="showAssignmentBtn" class="nav-btn">出作業</button>
+    <button id="showRecommendationLetterBtn" class="nav-btn">寫推薦函</button>
 </div>
 
 <div id="generateQuestionsSection" class="section">
@@ -41,6 +42,20 @@
         <div class="form-group">
             <input type="checkbox" id="useKeywordCheckbox" name="useKeyword">
             <label for="useKeywordCheckbox">使用關鍵字</label>
+        </div>
+        <!-- 添加語言選擇 -->
+        <div class="form-group">
+            <label for="languageSelect">語言：</label>
+            <select id="languageSelect" name="language" required>
+                <option value="zh-TW">繁體中文</option>
+                <option value="en">英文</option>
+                <option value="ja">日文</option>
+                <option value="ko">韓文</option>
+                <option value="es">西班牙語</option>
+                <option value="de">德語</option>
+                <option value="fr">法語</option>
+                <option value="ru">俄語</option>
+            </select>
         </div>
         <button type="button" id="generateBtn">生成題目</button>
     </form>
@@ -230,6 +245,32 @@
     </form>
     <div id="assignmentResult"></div>
     <button id="copyAssignmentBtn" style="display: none;">複製作業</button>
+</div>
+
+<!-- 添加新的部分 -->
+<div id="recommendationLetterSection" class="section hidden">
+    <h2>寫推薦函</h2>
+    <form id="recommendationLetterForm">
+        <div class="form-group">
+            <label for="studentName">學生姓名：</label>
+            <input type="text" id="studentName" name="studentName" required>
+        </div>
+        <div class="form-group">
+            <label for="studentAchievements">學生成就和特點：</label>
+            <textarea id="studentAchievements" name="studentAchievements" rows="4" required></textarea>
+        </div>
+        <div class="form-group">
+            <label for="recommendationPurpose">推薦目的：</label>
+            <input type="text" id="recommendationPurpose" name="recommendationPurpose" required>
+        </div>
+        <div class="form-group">
+            <label for="relationshipWithStudent">與學生的關係：</label>
+            <input type="text" id="relationshipWithStudent" name="relationshipWithStudent" required>
+        </div>
+        <button type="button" id="generateRecommendationLetterBtn">生成推薦函</button>
+    </form>
+    <div id="recommendationLetterResult"></div>
+    <button id="copyRecommendationLetterBtn" style="display: none;">複製推薦函</button>
 </div>
 
 {% endblock %}

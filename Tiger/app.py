@@ -154,62 +154,55 @@ def create_app():
     @login_required
     def generate_questions():
         try:
-            data = request.form
+            data = request.json
             keyword = data.get('keyword', '')
             single_choice_count = int(data.get('singleChoiceCount', 0))
             multiple_choice_count = int(data.get('multipleChoiceCount', 0))
             true_false_count = int(data.get('trueFalseCount', 0))
-            use_keyword = data.get('useKeyword') == 'true'
+            use_keyword = data.get('useKeyword', False)
+            language = data.get('language', 'zh-TW')
 
-            pdf_file = request.files.get('pdfFile')
-            pdf_text = ""
-            if pdf_file and pdf_file.filename.endswith('.pdf'):
-                pdf_text = extract_text_from_pdf(pdf_file)
-
-            prompt = ''
-            if pdf_text:
-                if use_keyword and keyword:
-                    prompt = f"請根據以下PDF內容，使用台灣常用的繁體中文生成關於「{keyword}」的題目。"
-                else:
-                    prompt = "請根據以下PDF內容，使用台灣常用的繁體中文生成題目。"
-                prompt += f"\n\nPDF內容：{pdf_text[:1000]}..."
-            else:
-                prompt = f"請使用台灣常用的繁體中文生成關於「{keyword}」的題目。"
-
-            prompt += f"\n\n請生成 {single_choice_count} 道單選題, {multiple_choice_count} 道複選題, 和 {true_false_count} 道是非題。"
-            prompt += """
-    \n\n請按照以下格式生成每個題目：
-    【單選題】問題內容
-    *
-    A. 選項A
-    (*)B. 選項B
-    C. 選項C
-    D. 選項D
-    ## 正確答案為 B
-    天人合一觀念主張人與自然的和諧發展
-
-    【複選題】問題內容
-    *
-    [*]A. 選項A
-    [*]B. 選項B
-    C. 選項C
-    D. 選項D
-    E. 選項E
-    ## 正確答案為 AB，選項A/選項B為答案解釋
-
-    【是非題】問題內容
-    *
-    A. 是
-    (*)B. 否
-    ## 答案解釋：簡要解釋為什麼這是正確答案
-
-    請確保使用台灣常用的繁體中文詞彙和表達方式。"""
-
-            system_msg = "你是一個專業的教育測驗出題者，專門設計選擇題。請使用台灣常用的繁體中文。"
+            system_messages = {
+                'zh-TW': "你是一位專業的教育工作者，擅長出題。請使用繁體中文。",
+                'en': "You are a professional educator skilled in creating questions. Please use English.",
+                'ja': "あなたは質問作成に長けたプロの教育者です。日本語で回答してください。",
+                'ko': "당신은 질문 만들기에 능숙한 전문 교육자입니다. 한국어로 답변해 주세요.",
+                'es': "Eres un educador profesional especializado en crear preguntas. Por favor, usa español.",
+                'de': "Sie sind ein professioneller Pädagoge, der sich auf die Erstellung von Fragen spezialisiert hat. Bitte verwenden Sie Deutsch.",
+                'fr': "Vous êtes un éducateur professionnel spécialisé dans la création de questions. Veuillez utiliser le français.",
+                'ru': "Вы профессиональный педагог, специализирующийся на создании вопросов. Пожалуйста, используйте русский язык."
+            }
             
-            result = call_azure_openai(prompt, system_msg)
-            app.logger.info(f"Generated questions: {result}")
-            return jsonify({'result': result}), 200, {'Content-Type': 'application/json; charset=utf-8'}
+            prompts = {
+                'zh-TW': f"請生成 {single_choice_count} 道單選題, {multiple_choice_count} 道複選題, 和 {true_false_count} 道是非題。",
+                'en': f"Please generate {single_choice_count} single-choice questions, {multiple_choice_count} multiple-choice questions, and {true_false_count} true/false questions.",
+                'ja': f"単一選択問題を{single_choice_count}問、複数選択問題を{multiple_choice_count}問、真偽問題を{true_false_count}問生成してください。",
+                'ko': f"단일 선택 문제 {single_choice_count}개, 다중 선택 문제 {multiple_choice_count}개, 참/거짓 문제 {true_false_count}개를 생성해 주세요.",
+                'es': f"Por favor, genera {single_choice_count} preguntas de opción única, {multiple_choice_count} preguntas de opción múltiple y {true_false_count} preguntas de verdadero/falso.",
+                'de': f"Bitte erstellen Sie {single_choice_count} Einzelwahlaufgaben, {multiple_choice_count} Mehrfachwahlaufgaben und {true_false_count} Wahr/Falsch-Aufgaben.",
+                'fr': f"Veuillez générer {single_choice_count} questions à choix unique, {multiple_choice_count} questions à choix multiples et {true_false_count} questions vrai/faux.",
+                'ru': f"Пожалуйста, создайте {single_choice_count} вопросов с одним вариантом ответа, {multiple_choice_count} вопросов с несколькими вариантами ответа и {true_false_count} вопросов типа правда/ложь."
+            }
+
+            system_msg = system_messages.get(language, system_messages['zh-TW'])
+            prompt = prompts.get(language, prompts['zh-TW'])
+
+            if use_keyword and keyword:
+                keyword_prompts = {
+                    'zh-TW': f"請使用關鍵字「{keyword}」作為主題。",
+                    'en': f"Please use the keyword '{keyword}' as the theme.",
+                    'ja': f"キーワード「{keyword}」をテーマとして使用してください。",
+                    'ko': f"키워드 '{keyword}'를 주제로 사용해 주세요.",
+                    'es': f"Por favor, utiliza la palabra clave '{keyword}' como tema.",
+                    'de': f"Bitte verwenden Sie das Schlüsselwort '{keyword}' als Thema.",
+                    'fr': f"Veuillez utiliser le mot-clé '{keyword}' comme thème.",
+                    'ru': f"Пожалуйста, используйте ключевое слово '{keyword}' в качестве темы."
+                }
+                prompt += " " + keyword_prompts.get(language, keyword_prompts['zh-TW'])
+
+            questions = call_azure_openai(prompt, system_msg)
+            
+            return jsonify({'result': questions}), 200, {'Content-Type': 'application/json; charset=utf-8'}
         except Exception as e:
             app.logger.error(f"Error in generate_questions: {str(e)}")
             return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
@@ -316,7 +309,7 @@ def create_app():
             if df.shape[1] < 2:
                 return jsonify({'error': 'CSV文件必須至少包含兩列數據'}), 400
 
-            # ���行t檢定
+            # 行t檢定
             try:
                 if test_type == 'independent':
                     group1 = df.iloc[:, 0].dropna()
@@ -456,7 +449,7 @@ def create_app():
         
         except requests.exceptions.RequestException as e:
             logging.error(f"API 請求錯誤: {e}")
-            return f"無法生成析報告。錯誤: {str(e)}"
+            return f"無法生成析報。錯誤: {str(e)}"
         except json.JSONDecodeError as e:
             logging.error(f"解析 JSON 響應時出錯: {e}")
             return f"無法解析 API 響應。原始響應：{response.text}"
@@ -571,6 +564,43 @@ def create_app():
             return jsonify({'result': assignment}), 200, {'Content-Type': 'application/json; charset=utf-8'}
         except Exception as e:
             app.logger.error(f"Error in generate_assignment: {str(e)}")
+            return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
+
+    @app.route('/generate_recommendation_letter', methods=['POST'])
+    @login_required
+    def generate_recommendation_letter():
+        try:
+            data = request.json
+            student_name = data.get('studentName', '')
+            student_achievements = data.get('studentAchievements', '')
+            recommendation_purpose = data.get('recommendationPurpose', '')
+            relationship_with_student = data.get('relationshipWithStudent', '')
+
+            prompt = f"""
+            請為以下學生撰寫一封推薦函：
+            學生姓名：{student_name}
+            學生成就和特點：{student_achievements}
+            推薦目的：{recommendation_purpose}
+            與學生的關係：{relationship_with_student}
+
+            請提供以下內容：
+            1. 開頭問候
+            2. 介紹你與學生的關係
+            3. 描述學生的優點和成就（至少3點）
+            4. 具體例子支持你的觀點
+            5. 總結並強烈推薦
+            6. 結尾
+
+            請使用繁體中文，保持專業、真誠的語氣，並確保推薦函內容符合目的。
+            """
+
+            system_msg = "你是一位經驗豐富的教育工作者，擅長撰寫有力的推薦函。請使用台灣常用的繁體中文。"
+            
+            recommendation_letter = call_azure_openai(prompt, system_msg)
+            
+            return jsonify({'result': recommendation_letter}), 200, {'Content-Type': 'application/json; charset=utf-8'}
+        except Exception as e:
+            app.logger.error(f"Error in generate_recommendation_letter: {str(e)}")
             return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
 
     return app
