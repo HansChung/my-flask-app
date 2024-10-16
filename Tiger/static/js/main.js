@@ -55,10 +55,19 @@ document.addEventListener('DOMContentLoaded', function() {
     const tTestFile = document.getElementById('tTestFile');
     const testType = document.getElementById('testType');
 
+    // 獲取新的 DOM 元素
+    const showDiscussionFeedbackBtn = document.getElementById('showDiscussionFeedbackBtn');
+    const discussionFeedbackSection = document.getElementById('discussionFeedbackSection');
+    const generateFeedbackBtn = document.getElementById('generateFeedbackBtn');
+    const studentCommentInput = document.getElementById('studentComment');
+    const courseContextInput = document.getElementById('courseContext');
+    const feedbackResult = document.getElementById('feedbackResult');
+    const copyFeedbackBtn = document.getElementById('copyFeedbackBtn');
+
     // UI 切換邏輯
     function showSection(sectionName) {
-        const sections = [generateQuestionsSection, freeChatSection, lessonPlanSection, mindMapSection, tTestSection];
-        const buttons = [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn];
+        const sections = [generateQuestionsSection, freeChatSection, lessonPlanSection, mindMapSection, tTestSection, discussionFeedbackSection];
+        const buttons = [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn];
 
         sections.forEach(section => section.classList.add('hidden'));
         buttons.forEach(button => button.classList.remove('active'));
@@ -80,6 +89,7 @@ document.addEventListener('DOMContentLoaded', function() {
     showLessonPlanBtn.addEventListener('click', () => showSection('lessonPlan'));
     showMindMapBtn.addEventListener('click', () => showSection('mindMap'));
     showTTestBtn.addEventListener('click', () => showSection('tTest'));
+    showDiscussionFeedbackBtn.addEventListener('click', () => showSection('discussionFeedback'));
 
     // 初始顯示生成題目部分
     showSection('generateQuestions');
@@ -154,7 +164,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    // 生成教案功能
+    // 生成教案功���
     generateLessonPlanBtn.addEventListener('click', async function() {
         try {
             const topic = lessonTopicInput.value.trim();
@@ -347,10 +357,51 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
+    // 生成討論區回饋功能
+    generateFeedbackBtn.addEventListener('click', async function() {
+        try {
+            const studentComment = studentCommentInput.value.trim();
+            const courseContext = courseContextInput.value.trim();
+
+            if (!studentComment) {
+                throw new Error('請輸入學生評論');
+            }
+
+            feedbackResult.innerText = '正在生成回饋...';
+            copyFeedbackBtn.style.display = 'none';
+
+            const response = await fetch('/generate_discussion_feedback', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    studentComment: studentComment,
+                    courseContext: courseContext
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            feedbackResult.innerHTML = data.result.replace(/\n/g, '<br>');
+            copyFeedbackBtn.style.display = 'block';
+        } catch (error) {
+            console.error('Error:', error);
+            feedbackResult.innerHTML = `<span class="error">生成回饋時發生錯誤：${error.message}</span>`;
+            copyFeedbackBtn.style.display = 'none';
+        }
+    });
+
+    // 複製回饋功能
+    copyFeedbackBtn.addEventListener('click', () => handleCopy(feedbackResult, '回饋'));
+
     // 添加一個測試函數
     window.testButtonStates = function() {
         console.log('Current button states:');
-        [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn].forEach(button => {
+        [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn].forEach(button => {
             console.log(`${button.id}: ${button.classList.contains('active')}`);
         });
     }

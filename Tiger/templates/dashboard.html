@@ -9,6 +9,8 @@
     <button id="showLessonPlanBtn" class="nav-btn">課程計劃</button>
     <button id="showMindMapBtn" class="nav-btn">心智圖</button>
     <button id="showTTestBtn" class="nav-btn">t檢定分析</button>
+    <!-- 添加新的按鈕 -->
+    <button id="showDiscussionFeedbackBtn" class="nav-btn">討論區回饋</button>
 </div>
 
 <div id="generateQuestionsSection" class="section">
@@ -156,6 +158,23 @@
     <div id="tTestResults"></div>
 </div>
 
+<!-- 添加新的部分 -->
+<div id="discussionFeedbackSection" class="section hidden">
+    <h2>討論區回饋</h2>
+    <form id="discussionFeedbackForm">
+        <div class="form-group">
+            <label for="studentComment">學生評論：</label>
+            <textarea id="studentComment" name="studentComment" required></textarea>
+        </div>
+        <div class="form-group">
+            <label for="courseContext">課程背景（可選）：</label>
+            <textarea id="courseContext" name="courseContext"></textarea>
+        </div>
+        <button type="button" id="generateFeedbackBtn">生成回饋</button>
+    </form>
+    <div id="feedbackResult"></div>
+    <button id="copyFeedbackBtn" style="display: none;">複製回饋</button>
+</div>
 
 {% endblock %}
 

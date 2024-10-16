@@ -330,7 +330,7 @@ def create_app():
                     return jsonify({'error': '無效的測試類型'}), 400
             except Exception as e:
                 app.logger.error(f"Error performing t-test: {str(e)}")
-                return jsonify({'error': '執行t檢定時發生錯誤，請確保數據格式正確'}), 400
+                return jsonify({'error': '執行t檢定時發生錯誤，請確據格式正確'}), 400
 
             # 生成報告
             report_prompt = f"""
@@ -456,7 +456,7 @@ def create_app():
         
         except requests.exceptions.RequestException as e:
             logging.error(f"API 請求錯誤: {e}")
-            return f"無法生成分析報告。錯誤: {str(e)}"
+            return f"無法生成析報告。錯誤: {str(e)}"
         except json.JSONDecodeError as e:
             logging.error(f"解析 JSON 響應時出錯: {e}")
             return f"無法解析 API 響應。原始響應：{response.text}"
@@ -472,6 +472,38 @@ def create_app():
     def internal_error(error):
         db.session.rollback()
         return render_template('500.html'), 500
+
+    @app.route('/generate_discussion_feedback', methods=['POST'])
+    def generate_discussion_feedback():
+        try:
+            data = request.json
+            student_comment = data.get('studentComment', '')
+            course_context = data.get('courseContext', '')
+
+            prompt = f"""
+            作為一位經驗豐富的教育工作者,請針對以下學生評論提供建設性的回饋。
+            
+            學生評論: {student_comment}
+            
+            課程背景: {course_context}
+            
+            請提供簡潔、具體的建議,不要重複學生的原文。回饋應包括:
+            1. 對學生觀點的簡短評價
+            2. 2-3點具體的改進或深化建議
+            3. 鼓勵性的結束語
+            不要給予標題,條列式,要像回覆e-mail
+            
+            請使用專業但友善的語氣,並確保回饋與課程背景相關。
+            """
+
+            system_msg = "你是一位專業的大學教授,擅長為學生提供建設性的回饋。請使用台灣常用的繁體中文。"
+            
+            feedback = call_azure_openai(prompt, system_msg)
+            
+            return jsonify({'result': feedback}), 200, {'Content-Type': 'application/json; charset=utf-8'}
+        except Exception as e:
+            app.logger.error(f"Error in generate_discussion_feedback: {str(e)}")
+            return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
 
     return app
 
