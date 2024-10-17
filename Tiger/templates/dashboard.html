@@ -6,7 +6,7 @@
 <div id="nav-buttons">
     <button id="showGenerateQuestionsBtn" class="nav-btn active">生成題目</button>
     <button id="showFreeChatBtn" class="nav-btn">自由對話</button>
-    <button id="showLessonPlanBtn" class="nav-btn">課程計劃</button>
+    <button id="showLessonPlanBtn" class="nav-btn">課程計畫</button>
     <button id="showMindMapBtn" class="nav-btn">心智圖</button>
     <button id="showTTestBtn" class="nav-btn">t檢定分析</button>
     <!-- 添加新的按鈕 -->
@@ -20,30 +20,62 @@
     <h2>生成題目</h2>
     <form id="generateForm">
         <div class="form-group">
-            <label for="keywordInput">關鍵字：</label>
+            <label for="keywordInput">關鍵字</label>
             <input type="text" id="keywordInput" name="keyword" required>
         </div>
         <div class="form-group">
             <label for="singleChoiceCount">單選題數量：</label>
-            <input type="number" id="singleChoiceCount" name="singleChoiceCount" min="0" required>
+            <select id="singleChoiceCount" name="singleChoiceCount" required>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+            </select>
         </div>
         <div class="form-group">
             <label for="multipleChoiceCount">複選題數量：</label>
-            <input type="number" id="multipleChoiceCount" name="multipleChoiceCount" min="0" required>
+            <select id="multipleChoiceCount" name="multipleChoiceCount" required>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+            </select>
         </div>
         <div class="form-group">
             <label for="trueFalseCount">是非題數量：</label>
-            <input type="number" id="trueFalseCount" name="trueFalseCount" min="0" required>
+            <select id="trueFalseCount" name="trueFalseCount" required>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="shortAnswerCount">簡答題數量：</label>
+            <select id="shortAnswerCount" name="shortAnswerCount" required>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="2">2</option>
+                <option value="3">3</option>
+                <option value="4">4</option>
+                <option value="5">5</option>
+            </select>
         </div>
         <div class="form-group">
             <label for="pdfInput">上傳 PDF 文件（可選）：</label>
             <input type="file" id="pdfInput" name="pdfFile" accept=".pdf">
         </div>
-        <div class="form-group">
-            <input type="checkbox" id="useKeywordCheckbox" name="useKeyword">
+        <div class="form-group checkbox-inline">
+            <input type="checkbox" id="useKeywordCheckbox" name="useKeyword" checked>
             <label for="useKeywordCheckbox">使用關鍵字</label>
         </div>
-        <!-- 添加語言選擇 -->
+        <!-- 語言選擇 -->
         <div class="form-group">
             <label for="languageSelect">語言：</label>
             <select id="languageSelect" name="language" required>
@@ -77,35 +109,43 @@
 </div>
 
 <div id="lessonPlanSection" class="section hidden">
-    <h2>生成教案</h2>
+    <h2>課程計畫</h2>
     <form id="lessonPlanForm">
         <div class="form-group">
-            <label for="lessonTopic">教學主題：</label>
-            <input type="text" id="lessonTopic" name="topic" required>
+            <label for="lessonSubject">科目：</label>
+            <input type="text" id="lessonSubject" name="lessonSubject" required>
         </div>
         <div class="form-group">
-            <label for="grade">年級：</label>
-            <input type="text" id="grade" name="grade" required>
+            <label for="lessonGrade">年級：</label>
+            <input type="text" id="lessonGrade" name="lessonGrade" required>
         </div>
         <div class="form-group">
-            <label for="duration">課程時長：</label>
-            <input type="text" id="duration" name="duration" required>
+            <label for="lessonTopic">單元主題：</label>
+            <input type="text" id="lessonTopic" name="lessonTopic" required>
         </div>
         <div class="form-group">
-            <label for="teachingMode">教學方式：</label>
-            <select id="teachingMode" name="teachingMode" required>
-                <option value="">選擇教學方式</option>
-                <option value="傳統講授">傳統講授</option>
-                <option value="小組討論">小組討論</option>
-                <option value="專題導向">專題導向</option>
-                <option value="遊戲化學習">遊戲化學習</option>
-                <option value="自定義">自定義</option>
+            <label for="lessonDuration">教學時間：</label>
+            <input type="text" id="lessonDuration" name="lessonDuration" required>
+        </div>
+        <div class="form-group">
+            <label for="teachingMethod">教學方式：</label>
+            <select id="teachingMethod" name="teachingMethod" required>
+                <option value="講述法">講述法</option>
+                <option value="討論法">討論法</option>
+                <option value="實驗法">實驗法</option>
+                <option value="專題導向學習">專題導向學習</option>
+                <option value="合作學習">合作學習</option>
+                <option value="other">其他（自定義）</option>
             </select>
         </div>
-        <button type="button" id="generateLessonPlanBtn">生成教案</button>
+        <div id="customTeachingMethodGroup" class="form-group" style="display: none;">
+            <label for="customTeachingMethod">自定義教學方式：</label>
+            <input type="text" id="customTeachingMethod" name="customTeachingMethod">
+        </div>
+        <button type="button" id="generateLessonPlanBtn">生成課程計畫</button>
     </form>
     <div id="lessonPlanResult"></div>
-    <button id="copyLessonPlanBtn" style="display: none;">複製教案</button>
+    <button id="copyLessonPlanBtn" style="display: none;">複製課程計畫</button>
 </div>
 
 <div id="mindMapSection" class="section hidden">
@@ -136,7 +176,6 @@
         <h3>資料格式範例：</h3>
         <p>請準備一個 CSV 文件，包含兩列數據，每列代表一個組別。例如：</p>
         <pre>
-組別1,組別2
 23,27
 25,29
 21,28
@@ -151,7 +190,7 @@
         <p>注意：</p>
         <ul>
             <li>文件應為 CSV 格式，可以用 Excel 或文本編輯器創建。</li>
-            <li>第一行應為標題行，標明每列的組別名稱。</li>
+            <li>不要有標題行</li>
             <li>兩組數據的數量不必相等，但每組至少需要兩個數值。</li>
             <li>請確保數據只包含數字，不要包含其他文字或符號。</li>
         </ul>
@@ -222,24 +261,37 @@
     <h2>出作業</h2>
     <form id="assignmentForm">
         <div class="form-group">
-            <label for="courseSubject">課程科目：</label>
-            <input type="text" id="courseSubject" name="courseSubject" required>
+            <label for="assignmentSubject">科目：</label>
+            <input type="text" id="assignmentSubject" name="assignmentSubject" required>
         </div>
         <div class="form-group">
-            <label for="gradeLevel">年級：</label>
-            <input type="text" id="gradeLevel" name="gradeLevel" required>
+            <label for="assignmentGrade">年級：</label>
+            <input type="text" id="assignmentGrade" name="assignmentGrade" required>
         </div>
         <div class="form-group">
-            <label for="difficultyLevel">難度（簡單/中等/困難）：</label>
-            <select id="difficultyLevel" name="difficultyLevel" required>
-                <option value="簡單">簡單</option>
-                <option value="中等">中等</option>
-                <option value="困難">困難</option>
+            <label for="assignmentTopic">主題：</label>
+            <input type="text" id="assignmentTopic" name="assignmentTopic" required>
+        </div>
+        <div class="form-group">
+            <label for="assignmentDifficulty">難度（1-5）：</label>
+            <input type="number" id="assignmentDifficulty" name="assignmentDifficulty" min="1" max="5" required>
+        </div>
+        <div class="form-group">
+            <label for="assignmentLanguage">作業語言：</label>
+            <select id="assignmentLanguage" name="assignmentLanguage" required>
+                <option value="zh-TW">繁體中文</option>
+                <option value="en">英文</option>
+                <option value="es">西班牙語</option>
+                <option value="ru">俄語</option>
+                <option value="de">德語</option>
+                <option value="ja">日語</option>
+                <option value="fr">法語</option>
+                <option value="other">其他語言</option>
             </select>
         </div>
-        <div class="form-group">
-            <label for="assignmentType">作業類型：</label>
-            <input type="text" id="assignmentType" name="assignmentType" required>
+        <div id="assignmentOtherLanguageInput" class="form-group" style="display: none;">
+            <label for="assignmentOtherLanguageSpecify">請指定語言：</label>
+            <input type="text" id="assignmentOtherLanguageSpecify" name="assignmentOtherLanguageSpecify">
         </div>
         <button type="button" id="generateAssignmentBtn">生成作業</button>
     </form>
@@ -266,6 +318,23 @@
         <div class="form-group">
             <label for="relationshipWithStudent">與學生的關係：</label>
             <input type="text" id="relationshipWithStudent" name="relationshipWithStudent" required>
+        </div>
+        <div class="form-group">
+            <label for="recommendationLanguage">推薦信語言：</label>
+            <select id="recommendationLanguage" name="recommendationLanguage" required>
+                <option value="zh-TW">繁體中文</option>
+                <option value="en">英文</option>
+                <option value="es">西班牙語</option>
+                <option value="ru">俄語</option>
+                <option value="de">德語</option>
+                <option value="ja">日語</option>
+                <option value="fr">法語</option>
+                <option value="other">其他語言</option>
+            </select>
+        </div>
+        <div id="otherLanguageInput" class="form-group" style="display: none;">
+            <label for="otherLanguageSpecify">請指定語言：</label>
+            <input type="text" id="otherLanguageSpecify" name="otherLanguageSpecify">
         </div>
         <button type="button" id="generateRecommendationLetterBtn">生成推薦函</button>
     </form>

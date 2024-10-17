@@ -23,7 +23,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const singleChoiceCountInput = document.getElementById('singleChoiceCount');
     const multipleChoiceCountInput = document.getElementById('multipleChoiceCount');
     const trueFalseCountInput = document.getElementById('trueFalseCount');
+    const shortAnswerCountInput = document.getElementById('shortAnswerCount');  // 新增簡答題數量輸入
     const useKeywordCheckbox = document.getElementById('useKeywordCheckbox');
+    const languageSelect = document.getElementById('languageSelect');
     const resultDiv = document.getElementById('result');
     const copyBtn = document.getElementById('copyBtn');
 
@@ -95,6 +97,18 @@ document.addEventListener('DOMContentLoaded', function() {
     const recommendationLetterResult = document.getElementById('recommendationLetterResult');
     const copyRecommendationLetterBtn = document.getElementById('copyRecommendationLetterBtn');
 
+    const recommendationLanguageSelect = document.getElementById('recommendationLanguage');
+    const otherLanguageInput = document.getElementById('otherLanguageInput');
+    const otherLanguageSpecify = document.getElementById('otherLanguageSpecify');
+
+    recommendationLanguageSelect.addEventListener('change', function() {
+        if (this.value === 'other') {
+            otherLanguageInput.style.display = 'block';
+        } else {
+            otherLanguageInput.style.display = 'none';
+        }
+    });
+
     // UI 切換邏輯
     function showSection(sectionName) {
         const sections = [generateQuestionsSection, freeChatSection, lessonPlanSection, mindMapSection, tTestSection, discussionFeedbackSection, codeEvaluationSection, assignmentSection, recommendationLetterSection];
@@ -135,10 +149,11 @@ document.addEventListener('DOMContentLoaded', function() {
             const singleChoice = parseInt(singleChoiceCountInput.value);
             const multipleChoice = parseInt(multipleChoiceCountInput.value);
             const trueFalse = parseInt(trueFalseCountInput.value);
+            const shortAnswer = parseInt(shortAnswerCountInput.value);  // 獲取簡答題數量
             const useKeyword = useKeywordCheckbox.checked;
-            const language = languageSelect.value;  // 獲取選擇的語言
+            const language = languageSelect.value;
 
-            if (isNaN(singleChoice) || isNaN(multipleChoice) || isNaN(trueFalse)) {
+            if (isNaN(singleChoice) || isNaN(multipleChoice) || isNaN(trueFalse) || isNaN(shortAnswer)) {
                 const errorMessages = {
                     'zh-TW': '請輸入有效的題目數量',
                     'en': 'Please enter valid question counts',
@@ -165,8 +180,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     singleChoiceCount: singleChoice,
                     multipleChoiceCount: multipleChoice,
                     trueFalseCount: trueFalse,
+                    shortAnswerCount: shortAnswer,  // 添加簡答題數量
                     useKeyword: useKeyword,
-                    language: language  // 添加語言參數
+                    language: language
                 }),
             });
 
@@ -231,41 +247,77 @@ document.addEventListener('DOMContentLoaded', function() {
     // 生成教案功能
     generateLessonPlanBtn.addEventListener('click', async function() {
         try {
-            const topic = lessonTopicInput.value.trim();
-            const grade = gradeInput.value.trim();
-            const duration = durationInput.value.trim();
-            const teachingMode = teachingModeSelect.value;
+            console.log('開始生成課程計畫');
+            
+            // 檢查每個元素是否存在
+            const subjectElement = document.getElementById('lessonSubject');
+            const gradeElement = document.getElementById('lessonGrade');
+            const topicElement = document.getElementById('lessonTopic');
+            const durationElement = document.getElementById('lessonDuration');
+            const teachingMethodElement = document.getElementById('teachingMethod');
+            const customTeachingMethodElement = document.getElementById('customTeachingMethod');
 
-            if (!topic || !grade || !duration || !teachingMode) {
-                throw new Error('請填寫所有必要的教案資訊');
+            if (!subjectElement || !gradeElement || !topicElement || !durationElement || !teachingMethodElement) {
+                throw new Error('無法找到所有必要的表單元素');
             }
 
-            lessonPlanResult.innerText = '正在生成教案...';
+            const subject = subjectElement.value.trim();
+            const grade = gradeElement.value.trim();
+            const topic = topicElement.value.trim();
+            const duration = durationElement.value.trim();
+            const teachingMethod = teachingMethodElement.value;
+            const customTeachingMethod = customTeachingMethodElement ? customTeachingMethodElement.value.trim() : '';
+
+            if (!subject || !grade || !topic || !duration) {
+                throw new Error('請填寫所有必要的課程計畫資訊');
+            }
+
+            const finalTeachingMethod = teachingMethod === 'other' ? customTeachingMethod : teachingMethod;
+
+            if (teachingMethod === 'other' && !customTeachingMethod) {
+                throw new Error('請填寫自定義教學方式');
+            }
+
+            lessonPlanResult.innerText = '正在生成課程計畫...';
             copyLessonPlanBtn.style.display = 'none';
 
+            console.log('發送請求到後端');
             const response = await fetch('/generate_lesson_plan', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    topic: topic,
+                    subject: subject,
                     grade: grade,
+                    topic: topic,
                     duration: duration,
-                    teachingMode: teachingMode
+                    teachingMethod: finalTeachingMethod,
                 }),
             });
 
+            console.log('收到後端響應');
             if (!response.ok) {
                 throw new Error(`HTTP error! status: ${response.status}`);
             }
 
+            console.log('解析響應數據');
             const data = await response.json();
-            lessonPlanResult.innerHTML = data.result.replace(/\n/g, '<br>');
-            copyLessonPlanBtn.style.display = 'block';
+            console.log('課程計畫生成完成', data);
+
+            if (data && data.result) {
+                lessonPlanResult.innerHTML = data.result.replace(/\n/g, '<br>');
+                copyLessonPlanBtn.style.display = 'block';
+            } else if (data && data.message) {
+                lessonPlanResult.innerHTML = `<p>${data.message}</p>`;
+            } else if (data && data.error) {
+                throw new Error(data.error);
+            } else {
+                throw new Error('未收到預期的課程計畫數據');
+            }
         } catch (error) {
             console.error('Error:', error);
-            lessonPlanResult.innerHTML = `<span class="error">生成教案時發生錯誤：${error.message}</span>`;
+            lessonPlanResult.innerHTML = `<span class="error">生成課程計畫時發生錯誤：${error.message}</span>`;
             copyLessonPlanBtn.style.display = 'none';
         }
     });
@@ -503,13 +555,19 @@ document.addEventListener('DOMContentLoaded', function() {
     // 出作業功能
     generateAssignmentBtn.addEventListener('click', async function() {
         try {
-            const courseSubject = courseSubjectInput.value.trim();
-            const gradeLevel = gradeLevelInput.value.trim();
-            const difficultyLevel = difficultyLevelSelect.value;
-            const assignmentType = assignmentTypeInput.value.trim();
+            const subject = document.getElementById('assignmentSubject').value.trim();
+            const grade = document.getElementById('assignmentGrade').value.trim();
+            const topic = document.getElementById('assignmentTopic').value.trim();
+            const difficulty = document.getElementById('assignmentDifficulty').value;
+            const language = assignmentLanguageSelect.value;
+            const otherLanguage = language === 'other' ? assignmentOtherLanguageSpecify.value.trim() : '';
 
-            if (!courseSubject || !gradeLevel || !difficultyLevel || !assignmentType) {
+            if (!subject || !grade || !topic || !difficulty) {
                 throw new Error('請填寫所有必要的作業資訊');
+            }
+
+            if (language === 'other' && !otherLanguage) {
+                throw new Error('請指定其他語言');
             }
 
             assignmentResult.innerText = '正在生成作業...';
@@ -521,10 +579,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
-                    courseSubject: courseSubject,
-                    gradeLevel: gradeLevel,
-                    difficultyLevel: difficultyLevel,
-                    assignmentType: assignmentType
+                    subject: subject,
+                    grade: grade,
+                    topic: topic,
+                    difficulty: difficulty,
+                    language: language,
+                    otherLanguage: otherLanguage
                 }),
             });
 
@@ -552,9 +612,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const studentAchievements = studentAchievementsInput.value.trim();
             const recommendationPurpose = recommendationPurposeInput.value.trim();
             const relationshipWithStudent = relationshipWithStudentInput.value.trim();
+            const language = recommendationLanguageSelect.value;
+            const otherLanguage = language === 'other' ? otherLanguageSpecify.value.trim() : '';
 
             if (!studentName || !studentAchievements || !recommendationPurpose || !relationshipWithStudent) {
                 throw new Error('請填寫所有必要的推薦函資訊');
+            }
+
+            if (language === 'other' && !otherLanguage) {
+                throw new Error('請指定其他語言');
             }
 
             recommendationLetterResult.innerText = '正在生成推薦函...';
@@ -569,7 +635,9 @@ document.addEventListener('DOMContentLoaded', function() {
                     studentName: studentName,
                     studentAchievements: studentAchievements,
                     recommendationPurpose: recommendationPurpose,
-                    relationshipWithStudent: relationshipWithStudent
+                    relationshipWithStudent: relationshipWithStudent,
+                    language: language,
+                    otherLanguage: otherLanguage
                 }),
             });
 
@@ -595,6 +663,31 @@ document.addEventListener('DOMContentLoaded', function() {
         console.log('Current button states:');
         [showGenerateQuestionsBtn, showFreeChatBtn, showLessonPlanBtn, showMindMapBtn, showTTestBtn, showDiscussionFeedbackBtn, showCodeEvaluationBtn, showAssignmentBtn, showRecommendationLetterBtn].forEach(button => {
             console.log(`${button.id}: ${button.classList.contains('active')}`);
+        });
+    }
+
+    const assignmentLanguageSelect = document.getElementById('assignmentLanguage');
+    const assignmentOtherLanguageInput = document.getElementById('assignmentOtherLanguageInput');
+    const assignmentOtherLanguageSpecify = document.getElementById('assignmentOtherLanguageSpecify');
+
+    assignmentLanguageSelect.addEventListener('change', function() {
+        if (this.value === 'other') {
+            assignmentOtherLanguageInput.style.display = 'block';
+        } else {
+            assignmentOtherLanguageInput.style.display = 'none';
+        }
+    });
+
+    const teachingMethodSelect = document.getElementById('teachingMethod');
+    const customTeachingMethodGroup = document.getElementById('customTeachingMethodGroup');
+
+    if (teachingMethodSelect && customTeachingMethodGroup) {
+        teachingMethodSelect.addEventListener('change', function() {
+            if (this.value === 'other') {
+                customTeachingMethodGroup.style.display = 'block';
+            } else {
+                customTeachingMethodGroup.style.display = 'none';
+            }
         });
     }
 });

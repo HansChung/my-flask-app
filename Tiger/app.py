@@ -159,6 +159,7 @@ def create_app():
             single_choice_count = int(data.get('singleChoiceCount', 0))
             multiple_choice_count = int(data.get('multipleChoiceCount', 0))
             true_false_count = int(data.get('trueFalseCount', 0))
+            short_answer_count = int(data.get('shortAnswerCount', 0))  # 新增簡答題數量
             use_keyword = data.get('useKeyword', False)
             language = data.get('language', 'zh-TW')
 
@@ -173,15 +174,256 @@ def create_app():
                 'ru': "Вы профессиональный педагог, специализирующийся на создании вопросов. Пожалуйста, используйте русский язык."
             }
             
+            format_instructions = {
+                'zh-TW': """
+                請按照以下格式生成題目：
+
+                [單選題] 問題內容
+                *
+                A. 選項A
+                (*)B. 選項B
+                C. 選項C
+                D. 選項D
+                ## 正確答案為 B
+                簡短的答案解釋
+
+                [複選題] 問題內容
+                *
+                [*]A. 選項A
+                [*]B. 選項B
+                C. 選項C
+                D. 選項D
+                E. 選項E
+                ## 正確答案為 AB，簡短的答案解釋
+
+                [是非題] 問題內容
+                *
+                A. 是
+                <*>B. 否
+                ## 簡短的答解釋
+
+                [簡答題] 問題內容
+                ## 簡短的答案
+                """,
+                'en': """
+                Please generate questions in the following format:
+
+                [Single Choice] Question content
+                *
+                A. Option A
+                (*)B. Option B
+                C. Option C
+                D. Option D
+                ## The correct answer is B
+                Brief explanation of the answer
+
+                [Multiple Choice] Question content
+                *
+                [*]A. Option A
+                [*]B. Option B
+                C. Option C
+                D. Option D
+                E. Option E
+                ## The correct answers are A and B, brief explanation
+
+                [True/False] Question content
+                *
+                A. True
+                <*>B. False
+                ## Brief explanation of the answer
+
+                [Short Answer] Question content
+                ## Brief answer
+                """,
+                'ja': """
+                以下の形式で問題を生成してください：
+
+                [単一選択問題] 問題内容
+                *
+                A. 選択肢A
+                (*)B. 選択肢B
+                C. 選択肢C
+                D. 選択肢D
+                ## 正解はBです。解説
+
+                [複数選択問題] 問題内容
+                *
+                [*]A. 選択肢A
+                [*]B. 選択肢B
+                C. 選択肢C
+                D. 選択肢D
+                E. 選択肢E
+                ## 正解はAとBです。解説
+
+                [判断問題] 問題内容
+                *
+                A. 正しい
+                <*>B. 間違っている
+                ## 解説
+
+                [簡答問題] 問題内容
+                ## 簡潔な回答
+                """,
+                'ko': """
+                다음 형식로 문제를 생성해 주세요:
+
+                [단일 선택 문제] 문제 내용
+                *
+                A. 선택지 A
+                (*)B. 선택지 B
+                C. 선택지 C
+                D. 선택지 D
+                ## 정답은 B입니다. 답변 설명
+
+                [다중 선택 문제] 문제 내용
+                *
+                [*]A. 선택지 A
+                [*]B. 선택지 B
+                C. 선택지 C
+                D. 선택지 D
+                E. 선택지 E
+                ## 정답은 A와 B입니다. 답변 설명
+
+                [참/거짓 문제] 문제 내용
+                *
+                A. 참
+                <*>B. 거짓
+                ## 답변 설명
+
+                [주관식 문제] 문제 내용
+                ## 간략한 답변
+                """,
+                'es': """
+                Por favor, genera las preguntas en el siguiente formato:
+
+                [Opción única] Contenido de la pregunta
+                *
+                A. Opción A
+                (*)B. Opción B
+                C. Opción C
+                D. Opción D
+                ## La respuesta correcta es B
+                Breve explicación de la respuesta
+
+                [Opción múltiple] Contenido de la pregunta
+                *
+                [*]A. Opción A
+                [*]B. Opción B
+                C. Opción C
+                D. Opción D
+                E. Opción E
+                ## Las respuestas correctas son A y B, breve explicación
+
+                [Verdadero/Falso] Contenido de la pregunta
+                *
+                A. Verdadero
+                <*>B. Falso
+                ## Breve explicación de la respuesta
+
+                [Pregunta corta] Contenido de la pregunta
+                ## Breve respuesta
+                """,
+                'de': """
+                Bitte generieren Sie Fragen im folgenden Format:
+
+                [Einzelwahlaufgabe] Fragestellung
+                *
+                A. Antwortmöglichkeit A
+                (*)B. Antwortmöglichkeit B
+                C. Antwortmöglichkeit C
+                D. Antwortmöglichkeit D
+                ## Die richtige Antwort ist B
+                Kurze Erklärung der Antwort
+
+                [Mehrfachwahlaufgabe] Fragestellung
+                *
+                [*]A. Antwortmöglichkeit A
+                [*]B. Antwortmöglichkeit B
+                C. Antwortmöglichkeit C
+                D. Antwortmöglichkeit D
+                E. Antwortmöglichkeit E
+                ## Die richtigen Antworten sind A und B, kurze Erklärung
+
+                [Wahr/Falsch] Fragestellung
+                *
+                A. Wahr
+                <*>B. Falsch
+                ## Kurze Erklärung der Antwort
+
+                [Kurze Antwort] Fragestellung
+                ## Kurze Antwort
+                """,
+                'fr': """
+                Veuillez générer les questions dans le format suivant :
+
+                [Question à choix unique] Contenu de la question
+                *
+                A. Option A
+                (*)B. Option B
+                C. Option C
+                D. Option D
+                ## La réponse correcte est B
+                Brève explication de la réponse
+
+                [Question à choix multiples] Contenu de la question
+                *
+                [*]A. Option A
+                [*]B. Option B
+                C. Option C
+                D. Option D
+                E. Option E
+                ## Les réponses correctes sont A et B, brève explication
+
+                [Vrai/Faux] Contenu de la question
+                *
+                A. Vrai
+                <*>B. Faux
+                ## Brève explication de la réponse
+
+                [Question courte] Contenu de la question
+                ## Brève réponse
+                """,
+                'ru': """
+                Пожалуйста, сгенерируйте вопросы в следующем формате:
+
+                [Вопрос с одним вариантом ответа] Содержание вопроса
+                *
+                A. Вариант A
+                (*)B. Вариант B
+                C. Вариант C
+                D. Вариант D
+                ## Правильный ответ: B
+                Краткое объяснение ответа
+
+                [Вопрос с несколькими вариантами ответа] Содержание вопроса
+                *
+                [*]A. Вариант A
+                [*]B. Вариант B
+                C. Вариант C
+                D. Вариант D
+                E. Вариант E
+                ## Правильные ответы: A и B, краткое объяснение
+
+                [Вопрос типа правда/ложь] Содержание вопроса
+                *
+                A. Истина
+                <*>B. Ложь
+                ## Краткое объяснение ответа
+
+                [Короткий ответ] Содержание вопроса
+                ## Короткий ответ
+                """
+            }
+
             prompts = {
-                'zh-TW': f"請生成 {single_choice_count} 道單選題, {multiple_choice_count} 道複選題, 和 {true_false_count} 道是非題。",
-                'en': f"Please generate {single_choice_count} single-choice questions, {multiple_choice_count} multiple-choice questions, and {true_false_count} true/false questions.",
-                'ja': f"単一選択問題を{single_choice_count}問、複数選択問題を{multiple_choice_count}問、真偽問題を{true_false_count}問生成してください。",
-                'ko': f"단일 선택 문제 {single_choice_count}개, 다중 선택 문제 {multiple_choice_count}개, 참/거짓 문제 {true_false_count}개를 생성해 주세요.",
-                'es': f"Por favor, genera {single_choice_count} preguntas de opción única, {multiple_choice_count} preguntas de opción múltiple y {true_false_count} preguntas de verdadero/falso.",
-                'de': f"Bitte erstellen Sie {single_choice_count} Einzelwahlaufgaben, {multiple_choice_count} Mehrfachwahlaufgaben und {true_false_count} Wahr/Falsch-Aufgaben.",
-                'fr': f"Veuillez générer {single_choice_count} questions à choix unique, {multiple_choice_count} questions à choix multiples et {true_false_count} questions vrai/faux.",
-                'ru': f"Пожалуйста, создайте {single_choice_count} вопросов с одним вариантом ответа, {multiple_choice_count} вопросов с несколькими вариантами ответа и {true_false_count} вопросов типа правда/ложь."
+                'zh-TW': f"請生成 {single_choice_count} 道單選題, {multiple_choice_count} 道複選題, {true_false_count} 道是非題, 和 {short_answer_count} 道簡答題。\n\n" + format_instructions['zh-TW'],
+                'en': f"Please generate {single_choice_count} single-choice questions, {multiple_choice_count} multiple-choice questions, {true_false_count} true/false questions, and {short_answer_count} short answer questions.\n\n" + format_instructions['en'],
+                'ja': f"単一選択問題を{single_choice_count}問、複数選択問題を{multiple_choice_count}問、真偽問題を{true_false_count}問、簡答問題を{short_answer_count}問てださい\n\n" + format_instructions['ja'],
+                'ko': f"단일 선택 문제 {single_choice_count}개, 다중 선택 문제 {multiple_choice_count}개, 참/거짓 문제 {true_false_count}개, 주관식 문제 {short_answer_count}개를 성해 주세요.\n\n" + format_instructions['ko'],
+                'es': f"Por favor, genera {single_choice_count} preguntas de opción única, {multiple_choice_count} preguntas de opción múltiple, {true_false_count} preguntas de verdadero/falso y {short_answer_count} preguntas de respuesta corta.\n\n" + format_instructions['es'],
+                'de': f"Bitte generieren Sie {single_choice_count} Einzelwahlaufgaben, {multiple_choice_count} Mehrfachwahlaufgaben, {true_false_count} Wahr/Falsch-Aufgaben und {short_answer_count} Kurzantwortaufgaben.\n\n" + format_instructions['de'],
+                'fr': f"Veuillez générer {single_choice_count} questions à choix unique, {multiple_choice_count} questions à choix multiples, {true_false_count} questions vrai/faux et {short_answer_count} questions à réponse courte.\n\n" + format_instructions['fr'],
+                'ru': f"Пожалуйста, сгенерируйте {single_choice_count} вопросов с одним вариантом ответа, {multiple_choice_count} вопросов с несколькими вариантами ответа, {true_false_count} вопросов типа правда/ложь и {short_answer_count} вопросов с коротким ответом.\n\n" + format_instructions['ru']
             }
 
             system_msg = system_messages.get(language, system_messages['zh-TW'])
@@ -215,7 +457,7 @@ def create_app():
             if not data or 'message' not in data:
                 return jsonify({'error': 'No message provided'}), 400
 
-            system_msg = "你是一個幫助學生學習的AI助手。請使用台灣常用的繁體中文，以通俗易懂的方式回答問題。"
+            system_msg = "你是一個幫助教師教學的AI助手。請使用台灣常用的繁體中文，以通俗易懂的方式回答問題。"
             result = call_azure_openai(data['message'], system_msg)
             return jsonify({'result': result}), 200, {'Content-Type': 'application/json; charset=utf-8'}
         except Exception as e:
@@ -226,23 +468,50 @@ def create_app():
     @login_required
     def generate_lesson_plan():
         try:
+            app.logger.info("開始生成課程計畫")
             data = request.json
-            if not data:
-                return jsonify({'error': 'No JSON data provided'}), 400
-
-            topic = data.get('topic', '')
+            subject = data.get('subject', '')
             grade = data.get('grade', '')
+            topic = data.get('topic', '')
             duration = data.get('duration', '')
-            teaching_mode = data.get('teachingMode', '')
+            teaching_method = data.get('teachingMethod', '')
 
-            prompt = f"請使用台灣常用的繁體中文為以下主題生成一個教案：\n主題：{topic}\n年級：{grade}\n時長：{duration}\n教學方式：{teaching_mode}\n\n請包括教學目標、教學流程和評估方式，並確保內容適合該年級學生。請使用台灣的教育術語和表達方式。"
-            system_msg = "你是一位專業的台灣教師，擅長編寫詳細的教案。請使用台灣常用的繁體中文和教育術語。"
+            app.logger.info(f"接收到的數據: {data}")
+
+            if not all([subject, grade, topic, duration, teaching_method]):
+                return jsonify({'message': '請提供所有必要的信息：科目、年級、單元主題、教學時間和教學方式。'}), 200
+
+            system_msg = "你是一位經驗豐富的教育工作者，擅長設計課程計畫。"
+
+            prompt = f"""
+            請為以下條件設計一份詳細的課程計畫：
             
-            result = call_azure_openai(prompt, system_msg)
-            return jsonify({'result': result}), 200, {'Content-Type': 'application/json; charset=utf-8'}
+            科目：{subject}
+            年級：{grade}
+            單元主題：{topic}
+            教學時間：{duration}
+            教學方式：{teaching_method}
+
+            請提供以下內容：
+            1. 課程目標（3-5個）
+            2. 教學重點
+            3. 教學活動流程（包括時間分配）
+            4. 使用的教學資源和教具
+            5. 評量方式
+            6. 延伸活動或作業
+
+            請確保課程計畫符合指定的教學方式，並適合該年級學生的認知水平。
+            """
+
+            app.logger.info("調用 Azure OpenAI API")
+            lesson_plan = call_azure_openai(prompt, system_msg)
+            
+            app.logger.info("課程計畫生成完成")
+            return jsonify({'result': lesson_plan}), 200
+
         except Exception as e:
-            app.logger.error(f"Error in generate_lesson_plan: {str(e)}")
-            return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
+            app.logger.error(f"生成課程計畫時發生錯誤: {str(e)}")
+            return jsonify({'error': str(e)}), 500
 
     @app.route('/generate_mind_map', methods=['POST'])
     @login_required
@@ -535,30 +804,47 @@ def create_app():
     def generate_assignment():
         try:
             data = request.json
-            course_subject = data.get('courseSubject', '')
-            grade_level = data.get('gradeLevel', '')
-            difficulty_level = data.get('difficultyLevel', '')
-            assignment_type = data.get('assignmentType', '')
+            subject = data.get('subject', '')
+            grade = data.get('grade', '')
+            topic = data.get('topic', '')
+            difficulty = data.get('difficulty', '')
+            language = data.get('language', 'zh-TW')
+            other_language = data.get('otherLanguage', '')
+
+            system_messages = {
+                'zh-TW': "你是一位經驗豐富的教育工作者，擅長設計適合學生程度的作業。請使用繁體中文。",
+                'en': "You are an experienced educator skilled in designing assignments suitable for students' levels. Please use English.",
+                'es': "Eres un educador experimentado especializado en diseñar tareas adecuadas para el nivel de los estudiantes. Por favor, usa español.",
+                'ru': "Вы опытный педагог, умеющий разрабатывать задания, соответствующие уровню учащихся. Пожалуйста, используйте русский язык.",
+                'de': "Sie sind ein erfahrener Pädagoge, der sich auf die Gestaltung von Aufgaben spezialisiert hat, die dem Niveau der Schüler entsprechen. Bitte verwenden Sie Deutsch.",
+                'ja': "あなたは学生のレベルに適した課題を設計することに長けた経験豊富な教育者です。日本語を使用してください。",
+                'fr': "Vous êtes un éducateur expérimenté, habile à concevoir des devoirs adaptés au niveau des élèves. Veuillez utiliser le français.",
+                'other': "You are an experienced educator skilled in designing assignments suitable for students' levels. Please use the specified language."
+            }
+
+            if language == 'other':
+                system_msg = f"{system_messages['other']} The specified language is: {other_language}"
+            else:
+                system_msg = system_messages.get(language, system_messages['zh-TW'])
 
             prompt = f"""
-            請為以下條件生成一份作業：
-            課程科目：{course_subject}
-            年級：{grade_level}
-            難度：{difficulty_level}
-            作業類型：{assignment_type}
+            請為以下條件設計一份作業：
+            科目：{subject}
+            年級：{grade}
+            主題：{topic}
+            難度：{difficulty}（1-5級）
 
             請提供以下內容：
             1. 作業標題
-            2. 作業說明
-            3. 具體要求（至少3點）
-            4. 評分標準（至少3點）
-            5. 預計完成時間
+            2. 作業目標（3-5個）
+            3. 作業說明
+            4. 具體任務或問題（至少5個）
+            5. 評分標準
+            6. 預計完成時間
 
-            請使用繁體中文，並確保作業內容適合該年級學生。
+            請確保作業難度適合指定的年級，並與主題相關。使用指定的語言撰寫作業內容。
             """
 
-            system_msg = "你是一位經驗豐富的教師，擅長設計適合不同年級和難度的作業。請使用台灣常用的繁體中文。"
-            
             assignment = call_azure_openai(prompt, system_msg)
             
             return jsonify({'result': assignment}), 200, {'Content-Type': 'application/json; charset=utf-8'}
@@ -575,6 +861,24 @@ def create_app():
             student_achievements = data.get('studentAchievements', '')
             recommendation_purpose = data.get('recommendationPurpose', '')
             relationship_with_student = data.get('relationshipWithStudent', '')
+            language = data.get('language', 'zh-TW')
+            other_language = data.get('otherLanguage', '')
+
+            system_messages = {
+                'zh-TW': "你是一位經驗豐富的教育工作者，擅長撰寫有力的推薦函。請使用繁體中文。",
+                'en': "You are an experienced educator skilled in writing powerful recommendation letters. Please use English.",
+                'es': "Eres un educador experimentado especializado en escribir cartas de recomendación poderosas. Por favor, usa español.",
+                'ru': "Вы опытный педагог, умеющий писать сильные рекомендательные письма. Пожалуйста, используйте русский язык.",
+                'de': "Sie sind ein erfahrener Pädagoge, der sich auf das Schreiben aussagekräftiger Empfehlungsschreiben spezialisiert hat. Bitte verwenden Sie Deutsch.",
+                'ja': "あなたは力強い推薦状を書くのに長けた経験豊富な教育者です。日本語を使用してください。",
+                'fr': "Vous êtes un éducateur expérimenté, habile à rédiger des lettres de recommandation puissantes. Veuillez utiliser le français.",
+                'other': "You are an experienced educator skilled in writing powerful recommendation letters. Please use the specified language."
+            }
+
+            if language == 'other':
+                system_msg = f"{system_messages['other']} The specified language is: {other_language}"
+            else:
+                system_msg = system_messages.get(language, system_messages['zh-TW'])
 
             prompt = f"""
             請為以下學生撰寫一封推薦函：
@@ -591,11 +895,9 @@ def create_app():
             5. 總結並強烈推薦
             6. 結尾
 
-            請使用繁體中文，保持專業、真誠的語氣，並確保推薦函內容符合目的。
+            請使用指定的語言，保持專業、真誠的語氣，並確保推薦函內容符合目的。
             """
 
-            system_msg = "你是一位經驗豐富的教育工作者，擅長撰寫有力的推薦函。請使用台灣常用的繁體中文。"
-            
             recommendation_letter = call_azure_openai(prompt, system_msg)
             
             return jsonify({'result': recommendation_letter}), 200, {'Content-Type': 'application/json; charset=utf-8'}

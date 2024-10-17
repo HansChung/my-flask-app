@@ -217,3 +217,77 @@ footer {
     white-space: pre-wrap;
     word-wrap: break-word;
 }
+
+/* 新增的樣式 */
+.checkbox-inline {
+    display: flex;
+    align-items: center;
+    margin-bottom: 1rem;
+}
+
+.checkbox-inline input[type="checkbox"] {
+    margin-right: 10px;
+    /* 增加複選框的大小，使其更容易點擊 */
+    width: 18px;
+    height: 18px;
+}
+
+.checkbox-inline label {
+    margin-bottom: 0;
+    /* 確保文字與複選框垂直居中對齊 */
+    line-height: 18px;
+}
+
+/* 修改原有的表單樣式，使其與新的複選框樣式協調 */
+.form-group {
+    margin-bottom: 1rem;
+}
+
+/* 為複選框添加一些視覺效果 */
+input[type="checkbox"] {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    background-color: #fff;
+    border: 2px solid var(--primary-color);
+    border-radius: 3px;
+    cursor: pointer;
+    position: relative;
+    transition: background-color 0.3s, border-color 0.3s;
+}
+
+input[type="checkbox"]:checked {
+    background-color: var(--primary-color);
+}
+
+input[type="checkbox"]:checked::after {
+    content: '\2714';
+    font-size: 14px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+}
+
+/* 調整其他輸入框的樣式，使其與複選框協調 */
+input[type="text"],
+input[type="number"],
+input[type="file"],
+textarea,
+select {
+    padding: 8px 12px;
+    border: 2px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 1rem;
+    transition: border-color 0.3s;
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+input[type="file"]:focus,
+textarea:focus,
+select:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
