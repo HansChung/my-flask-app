@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>後台管理</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+    </style>
+</head>
+<body>
+    <h1>後台管理</h1>
+    <h2>上傳 PDF 文件</h2>
+    <form id="upload-form" enctype="multipart/form-data">
+        <input type="file" name="file" accept=".pdf">
+        <button type="submit">上傳</button>
+    </form>
+    <h2>已上傳的文件</h2>
+    <ul id="file-list">
+    {% for file in files %}
+        <li>{{ file }}</li>
+    {% endfor %}
+    </ul>
+    <script>
+        document.getElementById('upload-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (result.message) {
+                    alert(result.message);
+                    location.reload();
+                } else {
+                    alert(result.error || '上傳失敗');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('上傳過程中發生錯誤');
+            }
+        });
+    </script>
+</body>
+</html>

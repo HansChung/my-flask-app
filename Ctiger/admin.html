@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>知識庫管理</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        textarea { width: 100%; height: 200px; margin-bottom: 10px; }
+        #knowledge-list { border: 1px solid #ccc; padding: 10px; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>知識庫管理</h1>
+    <form id="upload-form">
+        <textarea id="knowledge-content" placeholder="輸入知識庫內容..."></textarea>
+        <button type="submit">上傳</button>
+    </form>
+    <div id="knowledge-list">
+        <h2>現有知識庫內容</h2>
+        <!-- 這裡將顯示已上傳的知識庫內容 -->
+    </div>
+
+    <script>
+        const uploadForm = document.getElementById('upload-form');
+        const knowledgeContent = document.getElementById('knowledge-content');
+        const knowledgeList = document.getElementById('knowledge-list');
+
+        uploadForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const content = knowledgeContent.value.trim();
+            if (content) {
+                try {
+                    const response = await fetch('/upload-knowledge', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ content: content })
+                    });
+                    const data = await response.json();
+                    if (data.success) {
+                        alert('知識庫內容上傳成功！');
+                        knowledgeContent.value = '';
+                        fetchKnowledgeList();
+                    } else {
+                        alert('上傳失敗: ' + data.message);
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('發生錯誤,請稍後再試。');
+                }
+            }
+        });
+
+        async function fetchKnowledgeList() {
+            try {
+                const response = await fetch('/get-knowledge');
+                const data = await response.json();
+                knowledgeList.innerHTML = '<h2>現有知識庫內容</h2>';
+                data.knowledge.forEach(item => {
+                    const p = document.createElement('p');
+                    p.textContent = item;
+                    knowledgeList.appendChild(p);
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                knowledgeList.innerHTML = '<p>無法獲取知識庫內容</p>';
+            }
+        }
+
+        // 初始加載知識庫內容
+        fetchKnowledgeList();
+    </script>
+</body>
+</html>
