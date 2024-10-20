@@ -6,6 +6,8 @@
     <title>後台管理</title>
     <style>
         body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+        .file-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .delete-btn { background-color: #ff4d4d; color: white; border: none; padding: 5px 10px; cursor: pointer; }
     </style>
 </head>
 <body>
@@ -16,11 +18,14 @@
         <button type="submit">上傳</button>
     </form>
     <h2>已上傳的文件</h2>
-    <ul id="file-list">
+    <div id="file-list">
     {% for file in files %}
-        <li>{{ file }}</li>
+        <div class="file-item">
+            <span>{{ file.name }} (上傳時間: {{ file.upload_time }})</span>
+            <button class="delete-btn" data-filename="{{ file.name }}">刪除</button>
+        </div>
     {% endfor %}
-    </ul>
+    </div>
     <script>
         document.getElementById('upload-form').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -40,6 +45,33 @@
             } catch (error) {
                 console.error('Error:', error);
                 alert('上傳過程中發生錯誤');
+            }
+        });
+
+        document.getElementById('file-list').addEventListener('click', async (e) => {
+            if (e.target.classList.contains('delete-btn')) {
+                const filename = e.target.dataset.filename;
+                if (confirm(`確定要刪除文件 ${filename} 嗎？`)) {
+                    try {
+                        const response = await fetch('/delete_file', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                            },
+                            body: JSON.stringify({ filename: filename }),
+                        });
+                        const result = await response.json();
+                        if (result.message) {
+                            alert(result.message);
+                            e.target.parentElement.remove();
+                        } else {
+                            alert(result.error || '刪除失敗');
+                        }
+                    } catch (error) {
+                        console.error('Error:', error);
+                        alert('刪除過程中發生錯誤');
+                    }
+                }
             }
         });
     </script>
