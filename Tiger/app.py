@@ -154,14 +154,20 @@ def create_app():
     @login_required
     def generate_questions():
         try:
-            data = request.json
+            data = request.form
             keyword = data.get('keyword', '')
             single_choice_count = int(data.get('singleChoiceCount', 0))
             multiple_choice_count = int(data.get('multipleChoiceCount', 0))
             true_false_count = int(data.get('trueFalseCount', 0))
-            short_answer_count = int(data.get('shortAnswerCount', 0))  # 新增簡答題數量
-            use_keyword = data.get('useKeyword', False)
+            short_answer_count = int(data.get('shortAnswerCount', 0))
+            use_keyword = data.get('useKeyword') == 'true'
             language = data.get('language', 'zh-TW')
+
+            pdf_content = ""
+            if 'pdfFile' in request.files:
+                pdf_file = request.files['pdfFile']
+                if pdf_file and pdf_file.filename.endswith('.pdf'):
+                    pdf_content = extract_text_from_pdf(pdf_file)
 
             system_messages = {
                 'zh-TW': "你是一位專業的教育工作者，擅長出題。請使用繁體中文。",
@@ -441,6 +447,16 @@ def create_app():
                     'ru': f"Пожалуйста, используйте ключевое слово '{keyword}' в качестве темы."
                 }
                 prompt += " " + keyword_prompts.get(language, keyword_prompts['zh-TW'])
+
+            prompt = f"""
+            {prompts[language]}
+
+            關鍵字: {keyword if use_keyword else '不使用關鍵字'}
+            
+            PDF內容: {pdf_content[:500] + '...' if pdf_content else '未提供PDF'}
+
+            請根據以上信息生成題目。如果提供了PDF內容,請主要基於PDF內容出題。如果沒有提供PDF內容,則使用關鍵字(如果有的話)來生成題目。
+            """
 
             questions = call_azure_openai(prompt, system_msg)
             
@@ -787,7 +803,7 @@ def create_app():
             {student_code}
             ```
 
-            請使用繁體中文回答，並保持專業、友善的語氣。
+            請使用繁體中文回答，並保持專業、友善的語氣，分數不要太嚴厲。
             """
 
             system_msg = "你是一位經驗豐富的程式設計教師，擅長評估和指導學生的程式碼。請使用台灣常用的繁體中文。"

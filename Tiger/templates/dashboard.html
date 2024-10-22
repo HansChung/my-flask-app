@@ -18,7 +18,7 @@
 
 <div id="generateQuestionsSection" class="section">
     <h2>生成題目</h2>
-    <form id="generateForm">
+    <form id="generateForm" enctype="multipart/form-data">
         <div class="form-group">
             <label for="keywordInput">關鍵字</label>
             <input type="text" id="keywordInput" name="keyword" required>
@@ -347,3 +347,4 @@
 {% block extra_js %}
 <!-- 如果需要額外的 JavaScript，可以在這裡添加 -->
 {% endblock %}
+

@@ -149,41 +149,33 @@ document.addEventListener('DOMContentLoaded', function() {
             const singleChoice = parseInt(singleChoiceCountInput.value);
             const multipleChoice = parseInt(multipleChoiceCountInput.value);
             const trueFalse = parseInt(trueFalseCountInput.value);
-            const shortAnswer = parseInt(shortAnswerCountInput.value);  // 獲取簡答題數量
+            const shortAnswer = parseInt(shortAnswerCountInput.value);
             const useKeyword = useKeywordCheckbox.checked;
             const language = languageSelect.value;
+            const pdfFile = pdfInput.files[0];
 
             if (isNaN(singleChoice) || isNaN(multipleChoice) || isNaN(trueFalse) || isNaN(shortAnswer)) {
-                const errorMessages = {
-                    'zh-TW': '請輸入有效的題目數量',
-                    'en': 'Please enter valid question counts',
-                    'ja': '有効な問題数を入力してください',
-                    'ko': '유효한 문제 수를 입력해 주세요',
-                    'es': 'Por favor, ingrese cantidades válidas de preguntas',
-                    'de': 'Bitte geben Sie gültige Fragenanzahlen ein',
-                    'fr': 'Veuillez entrer des nombres de questions valides',
-                    'ru': 'Пожалуйста, введите допустимое количество вопросов'
-                };
-                throw new Error(errorMessages[language] || errorMessages['zh-TW']);
+                throw new Error('請輸入有效的題目數量');
             }
 
             resultDiv.innerText = '正在生成題目...';
             copyBtn.style.display = 'none';
 
+            const formData = new FormData();
+            formData.append('keyword', keyword);
+            formData.append('singleChoiceCount', singleChoice);
+            formData.append('multipleChoiceCount', multipleChoice);
+            formData.append('trueFalseCount', trueFalse);
+            formData.append('shortAnswerCount', shortAnswer);
+            formData.append('useKeyword', useKeyword);
+            formData.append('language', language);
+            if (pdfFile) {
+                formData.append('pdfFile', pdfFile);
+            }
+
             const response = await fetch('/generate_questions', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify({
-                    keyword: keyword,
-                    singleChoiceCount: singleChoice,
-                    multipleChoiceCount: multipleChoice,
-                    trueFalseCount: trueFalse,
-                    shortAnswerCount: shortAnswer,  // 添加簡答題數量
-                    useKeyword: useKeyword,
-                    language: language
-                }),
+                body: formData
             });
 
             if (!response.ok) {
@@ -195,17 +187,7 @@ document.addEventListener('DOMContentLoaded', function() {
             copyBtn.style.display = 'block';
         } catch (error) {
             console.error('Error:', error);
-            const errorPrefix = {
-                'zh-TW': '生成題目時發生錯誤：',
-                'en': 'Error generating questions: ',
-                'ja': '問題生成中にエラーが発生しました：',
-                'ko': '문제 생성 중 오류 발생: ',
-                'es': 'Error al generar preguntas: ',
-                'de': 'Fehler beim Generieren von Fragen: ',
-                'fr': 'Erreur lors de la génération des questions : ',
-                'ru': 'Ошибка при создании вопросов: '
-            };
-            resultDiv.innerHTML = `<span class="error">${errorPrefix[language] || errorPrefix['zh-TW']}${error.message}</span>`;
+            resultDiv.innerHTML = `<span class="error">生成題目時發生錯誤：${error.message}</span>`;
             copyBtn.style.display = 'none';
         }
     });
