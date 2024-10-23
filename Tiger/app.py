@@ -554,7 +554,7 @@ def create_app():
           子項目3
           子項目4
 
-    請確保生成的心智圖內容豐富、結構清晰,並且適合教育用途。使用台灣常見的詞彙和概念。不要包含 ```mermaid 和 ``` 標記。"""
+    請確保生成的心智圖內容豐富、結構清晰,並且適合教育用途。使用台灣常見的詞彙和概念。不要包含 _ - 以及 ```mermaid 和 ``` 標記。"""
 
             system_msg = "你是一位專業的台灣教育工作者,擅長使用心智圖組織和呈現知識。請使用台灣常用的繁體中文。"
             
@@ -891,13 +891,14 @@ def create_app():
                 'other': "You are an experienced educator skilled in writing powerful recommendation letters. Please use the specified language."
             }
 
+            # 使用選擇的語言或其他指定的語言
             if language == 'other':
                 system_msg = f"{system_messages['other']} The specified language is: {other_language}"
             else:
                 system_msg = system_messages.get(language, system_messages['zh-TW'])
 
             prompt = f"""
-            請為以下學生撰寫一封推薦函：
+            請使用指定的語言為以下學生撰寫一封推薦函：
             學生姓名：{student_name}
             學生成就和特點：{student_achievements}
             推薦目的：{recommendation_purpose}
@@ -911,7 +912,7 @@ def create_app():
             5. 總結並強烈推薦
             6. 結尾
 
-            請使用指定的語言，保持專業、真誠的語氣，並確保推薦函內容符合目的。
+            請保持專業、真誠的語氣，並確保推薦函內容符合目的。
             """
 
             recommendation_letter = call_azure_openai(prompt, system_msg)
