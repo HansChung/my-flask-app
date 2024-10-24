@@ -25,6 +25,8 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 AZURE_CHATGPT_URL = 'https://aoai.az.tku.edu.tw/api/Chat'
 API_KEY = 'B4455261-8BD0-4B75-B3FA-C5F6B47FCA8A'
 
+PROMPT_FILE = 'prompts.txt'
+
 def allowed_file(filename):
     return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
@@ -43,6 +45,32 @@ def extract_text_from_pdf(file_path):
 # 創建一個字典來存儲文件上傳時間
 file_upload_times = {}
 
+# 創建一個字典來存儲用戶的對話歷史
+user_chat_histories = {}
+
+def load_prompts():
+    if os.path.exists(PROMPT_FILE):
+        with open(PROMPT_FILE, 'r', encoding='utf-8') as file:
+            return file.read().splitlines()
+    return []
+
+def save_prompt(prompt):
+    with open(PROMPT_FILE, 'a', encoding='utf-8') as file:
+        file.write(prompt + '\n')
+
+prompts = load_prompts()
+
+def delete_prompt(prompt):
+    if os.path.exists(PROMPT_FILE):
+        with open(PROMPT_FILE, 'r', encoding='utf-8') as file:
+            lines = file.readlines()
+        with open(PROMPT_FILE, 'w', encoding='utf-8') as file:
+            for line in lines:
+                if line.strip("\n") != prompt:
+                    file.write(line)
+        return True
+    return False
+
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -54,7 +82,7 @@ def admin():
         if filename.endswith('.pdf'):
             upload_time = file_upload_times.get(filename, "未知")
             files.append({'name': filename, 'upload_time': upload_time})
-    return render_template('admin.html', files=files)
+    return render_template('admin.html', files=files, prompts=prompts)
 
 @app.route('/upload', methods=['POST'])
 def upload_file():
@@ -79,13 +107,26 @@ def upload_file():
 
 @app.route('/chat', methods=['POST'])
 def chat():
+    user_id = request.json.get('user_id', 'default_user')  # 假設有一個用戶 ID
     user_message = request.json['message']
+    
+    # 初始化用戶的對話歷史
+    if user_id not in user_chat_histories:
+        user_chat_histories[user_id] = []
+    
+    # 添加用戶消息到對話歷史
+    user_chat_histories[user_id].append({"role": "user", "content": user_message})
+    
+    # 保持最近 5 條對話歷史
+    chat_history = user_chat_histories[user_id][-5:]
     
     # 搜索知識庫
     knowledge = search_knowledge_base(user_message)
     logging.info(f"從知識庫中檢索到的內容長度：{len(knowledge)} 字符")
     
-    system_message = f"你是一個專業的助手。使用以下信息來回答問題，如果信息中沒有相關內容，請說明你沒有相關信息：{knowledge}"
+    # 加入 prompts 到系統訊息
+    prompt_text = "\n".join(prompts)
+    system_message = f"你是一個專業的助手。使用以下信息來回答問題，如果信息中沒有相關內容，請說明你沒有相關信息：{knowledge}\n\n已知的 prompts：\n{prompt_text}"
     
     payload = {
         "deploymentName": "gpt-4o",
@@ -93,7 +134,7 @@ def chat():
         "user_msg": user_message,
         "user_input": "",
         "max_tokens": 2000,
-        "chat_history": []
+        "chat_history": chat_history  # 傳遞對話歷史
     }
     
     headers = {
@@ -106,6 +147,10 @@ def chat():
         response.raise_for_status()
         data = json.loads(response.content.decode('utf-8'))
         ai_message = data['result']
+        
+        # 添加 AI 回覆到對話歷史
+        user_chat_histories[user_id].append({"role": "assistant", "content": ai_message})
+        
         logging.info(f"AI 回覆：{ai_message}")
         return jsonify({"response": ai_message})
     except Exception as e:
@@ -138,6 +183,23 @@ def search_knowledge_base(query):
             else:
                 logging.warning(f"無法讀取文件 {filename} 的內容")
     return knowledge
+
+@app.route('/save_prompt', methods=['POST'])
+def save_prompt_route():
+    prompt = request.form.get('prompt')
+    if prompt:
+        save_prompt(prompt)
+        prompts.append(prompt)
+        return jsonify({'message': 'Prompt 儲存成功'})
+    return jsonify({'error': 'Prompt 不能為空'})
+
+@app.route('/delete_prompt', methods=['POST'])
+def delete_prompt_route():
+    prompt = request.json['prompt']
+    if delete_prompt(prompt):
+        prompts.remove(prompt)
+        return jsonify({'message': 'Prompt 刪除成功'})
+    return jsonify({'error': 'Prompt 刪除失敗或不存在'})
 
 if __name__ == '__main__':
     app.run(debug=True)
