@@ -291,3 +291,24 @@ select:focus {
     outline: none;
     border-color: var(--primary-color);
 }
+
+.example-box {
+    background-color: #f8f8f8;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 15px;
+    margin-bottom: 20px;
+}
+
+.example-box h3 {
+    margin-top: 0;
+    color: #333;
+}
+
+.example-box ul {
+    padding-left: 20px;
+}
+
+.example-box li {
+    margin-bottom: 10px;
+}

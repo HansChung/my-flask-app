@@ -173,7 +173,7 @@ def create_app():
                 'zh-TW': "你是一位專業的教育工作者，擅長出題。請使用繁體中文。",
                 'en': "You are a professional educator skilled in creating questions. Please use English.",
                 'ja': "あなたは質問作成に長けたプロの教育者です。日本語で回答してください。",
-                'ko': "당신은 질문 만들기에 능숙한 전문 교육자입니다. 한국어로 답변해 주세요.",
+                'ko': "당신은 문 만들기에 능숙한 전문 교육자입니다. 한국어로 답변해 주세요.",
                 'es': "Eres un educador profesional especializado en crear preguntas. Por favor, usa español.",
                 'de': "Sie sind ein professioneller Pädagoge, der sich auf die Erstellung von Fragen spezialisiert hat. Bitte verwenden Sie Deutsch.",
                 'fr': "Vous êtes un éducateur professionnel spécialisé dans la création de questions. Veuillez utiliser le français.",
@@ -401,7 +401,7 @@ def create_app():
                 ## Правильный ответ: B
                 Краткое объяснение ответа
 
-                [Вопрос с несколькими вариантами ответа] Содержание вопроса
+                [Вопрос с неколькими вариантами ответа] Содержание вопроса
                 *
                 [*]A. Вариант A
                 [*]B. Вариант B
@@ -495,7 +495,7 @@ def create_app():
             app.logger.info(f"接收到的數據: {data}")
 
             if not all([subject, grade, topic, duration, teaching_method]):
-                return jsonify({'message': '請提供所有必要的信息：科目、年級、單元主題、教學時間和教學方式。'}), 200
+                return jsonify({'message': '請提供所有必要的信息：科目、年級、單元主題、教學時間和教學方。'}), 200
 
             system_msg = "你是一位經驗豐富的教育工作者，擅長設計課程計畫。"
 
@@ -503,12 +503,12 @@ def create_app():
             請為以下條件設計一份詳細的課程計畫：
             
             科目：{subject}
-            年級：{grade}
+            系所/年級：{grade}
             單元主題：{topic}
             教學時間：{duration}
             教學方式：{teaching_method}
 
-            請提供以下內容：
+            提供以下內容：
             1. 課程目標（3-5個）
             2. 教學重點
             3. 教學活動流程（包括時間分配）
@@ -539,7 +539,7 @@ def create_app():
             
             if pdf_file and pdf_file.filename.endswith('.pdf'):
                 pdf_text = extract_text_from_pdf(pdf_file)
-                prompt = f"基於以下PDF內容,為主題「{topic}」生成一個深度為 {depth} 層的心智圖。\n\nPDF內容：{pdf_text[:2000]}..."
+                prompt = f"基於以下PDF內容,為主題「{topic}」生成一個深度為 {depth} 層的心智圖。\n\nPDF容：{pdf_text[:2000]}..."
             else:
                 prompt = f"請使用台灣常用的繁體中文為主題「{topic}」生成一個深度為 {depth} 層的心智圖。"
 
@@ -560,8 +560,8 @@ def create_app():
             
             content = call_azure_openai(prompt, system_msg)
 
-            # 移除所有的 ``` 標記
-            content = content.replace('```mermaid', '').replace('```', '').strip()
+            # 移除所有的 ``` 標記、下劃線和連字符
+            content = content.replace('```mermaid', '').replace('```', '').replace('(', '').replace(')', '').replace('_', '').replace('-', '').strip()
 
             # 確保內容以 "mindmap" 開頭
             if not content.startswith('mindmap'):
@@ -806,7 +806,7 @@ def create_app():
             請使用繁體中文回答，並保持專業、友善的語氣，分數不要太嚴厲。
             """
 
-            system_msg = "你是一位經驗豐富的程式設計教師，擅長評估和指導學生的程式碼。請使用台灣常用的繁體中文。"
+            system_msg = "你是一位經驗豐富的程式設計教師，擅長評估和指導學生的程碼。請使用台灣常用的繁體中文。"
             
             evaluation = call_azure_openai(prompt, system_msg)
             
@@ -922,6 +922,50 @@ def create_app():
             app.logger.error(f"Error in generate_recommendation_letter: {str(e)}")
             return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
 
+    @app.route('/generate_reading_comprehension', methods=['POST'])
+    @login_required
+    def generate_reading_comprehension():
+        try:
+            data = request.json
+            topic = data.get('topic', '')
+            level = data.get('level', '')
+            language = data.get('language', 'zh-TW')
+
+            system_messages = {
+                'zh-TW': "你是一位專業的語文教師,擅長設計閱讀理解題目。請使用繁體中文。",
+                'en': "You are a professional language teacher skilled in designing reading comprehension questions. Please use English.",
+                'es': "Eres un profesor de idiomas profesional especializado en diseñar preguntas de comprensión lectora. Por favor, usa español.",
+                'ja': "あなたは読解問題の設計に長けたプロの語学教師です。日本語を使用してください。",
+                'fr': "Vous êtes un professeur de langues professionnel spécialisé dans la conception de questions de compréhension de lecture. Veuillez utiliser le français.",
+                'de': "Sie sind ein professioneller Sprachlehrer, der sich auf die Gestaltung von Leseverständnisfragen spezialisiert hat. Bitte verwenden Sie Deutsch.",
+                'other': "You are a professional language teacher skilled in designing reading comprehension questions. Please use the specified language."
+            }
+
+            system_msg = system_messages.get(language, system_messages['other'])
+
+            prompt = f"""
+            請根據以下主題和難度等級生成一個閱讀測驗題組：
+            主題：{topic}
+            難度等級：{level}（1-5級）
+            語言：{language}
+
+            請提供以下內容：
+            1. 一篇約300字的閱讀文章
+            2. 5-8個重要字彙的解釋
+            3. 文章摘要（約50字）
+            4. 3個學思達問題（引導學生思考和討論的開放性問題）
+            5. 5個閱讀理解測驗題（包括單選題和簡答題）
+
+            請確保內容適合指定的難度等級,並使用指定的語言。
+            """
+
+            reading_comprehension = call_azure_openai(prompt, system_msg)
+            
+            return jsonify({'result': reading_comprehension}), 200, {'Content-Type': 'application/json; charset=utf-8'}
+        except Exception as e:
+            app.logger.error(f"Error in generate_reading_comprehension: {str(e)}")
+            return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
+
     return app
 
 # 創建應用實例
@@ -931,3 +975,4 @@ app = create_app()
 
 if __name__ == '__main__':
     app.run(debug=app.config['DEBUG'])
+
