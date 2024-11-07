@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{{ template.title }} - 範文詳情</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <!-- ... 導航欄代碼 ... -->
+    </nav>
+
+    <div class="container">
+        <div class="template-detail">
+            <h1>{{ template.title }}</h1>
+            
+            <div class="template-meta">
+                <span class="level-badge">{{ template.level }}</span>
+                <span class="category-badge">{{ template.category }}</span>
+                <span class="score">得分：{{ template.score }}</span>
+            </div>
+            
+            <div class="template-content">
+                {{ template.content | safe }}
+            </div>
+            
+            <div class="template-analysis">
+                <h2>範文分析</h2>
+                {{ template.analysis | safe }}
+            </div>
+            
+            <div class="template-actions">
+                <button onclick="useAsTemplate()" class="use-template-btn">使用此範本</button>
+                <button onclick="compareWithMine()" class="compare-btn">與我的作文比較</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function useAsTemplate() {
+            const templateData = {
+                title: "{{ template.title }}",
+                content: `{{ template.content | safe }}`,
+                level: "{{ template.level }}"
+            };
+            
+            // 將範本資料存入 localStorage
+            localStorage.setItem('template_data', JSON.stringify(templateData));
+            
+            // 跳轉到寫作頁面
+            window.location.href = '/?from_template=true';
+        }
+
+        function compareWithMine() {
+            // 跳轉到比較頁面
+            window.location.href = `/compare/${window.location.pathname.split('/').pop()}`;
+        }
+    </script>
+</body>
+</html> 

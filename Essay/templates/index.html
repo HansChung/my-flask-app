@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>作文批改系統</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo">作文批改系統</a>
+            <div class="nav-links">
+                <a href="/" class="nav-item">首頁</a>
+                <a href="/templates" class="nav-item">範文系統</a>
+                <a href="/history" class="nav-item">批改歷史</a>
+                <a href="/analysis" class="nav-item">學習分析</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="writing-section">
+            <div class="form-group">
+                <label for="level">選擇難度等級：</label>
+                <select id="level">
+                    <option value="elementary">國小程度</option>
+                    <option value="junior">國中程度</option>
+                    <option value="senior">高中程度</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="essay">作文內容：</label>
+                <div class="editor-toolbar">
+                    <button type="button" class="toolbar-btn clear-btn" onclick="clearContent()">
+                        <i class="fas fa-trash-alt"></i> 清除內容
+                    </button>
+                    <button type="button" class="toolbar-btn template-btn" onclick="showTemplateList()">
+                        <i class="fas fa-book"></i> 查看範本
+                    </button>
+                </div>
+                <textarea id="essay" rows="15" placeholder="請在此輸入作文內容..."></textarea>
+            </div>
+
+            <button onclick="submitEssay()" class="submit-btn">提交批改</button>
+        </div>
+
+        <div id="result" class="result-container"></div>
+    </div>
+
+    <!-- 添加範本列表模態框 -->
+    <div id="templateListModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>選擇範本</h2>
+                <span class="close" onclick="closeTemplateModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div class="template-filters">
+                    <select id="templateLevel" onchange="filterTemplates()">
+                        <option value="">所有程度</option>
+                        <option value="elementary">國小程度</option>
+                        <option value="junior">國中程度</option>
+                        <option value="senior">高中程度</option>
+                    </select>
+                    <select id="templateCategory" onchange="filterTemplates()">
+                        <option value="">所有類型</option>
+                        <option value="narrative">記敘文</option>
+                        <option value="descriptive">描寫文</option>
+                        <option value="argumentative">議論文</option>
+                        <option value="expository">說明文</option>
+                    </select>
+                </div>
+                <div id="templateList" class="template-list">
+                    <!-- 範本列表將通過 JavaScript 動態載入 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 頁面載入時檢查是否有範本資料
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('from_template') === 'true') {
+                const templateData = JSON.parse(localStorage.getItem('template_data'));
+                if (templateData) {
+                    document.getElementById('title').value = templateData.title;
+                    document.getElementById('level').value = templateData.level;
+                    document.getElementById('essay').value = templateData.content;
+                    // 清除範本資料
+                    localStorage.removeItem('template_data');
+                }
+            }
+        }
+
+        function showTemplateList() {
+            const modal = document.getElementById('templateListModal');
+            modal.style.display = 'block';
+            
+            fetch('/api/templates')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('網路回應不正常');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (!data.success) {
+                        throw new Error(data.error || '載入範本失敗');
+                    }
+                    const templateList = document.getElementById('templateList');
+                    if (data.templates.length === 0) {
+                        templateList.innerHTML = '<div class="no-templates">目前沒有範本</div>';
+                        return;
+                    }
+                    templateList.innerHTML = data.templates.map(template => `
+                        <div class="template-item" onclick="viewTemplateDetail(${template.id})">
+                            <h3>${template.title}</h3>
+                            <div class="template-meta">
+                                <span class="level-badge">${template.level}</span>
+                                <span class="category-badge">${template.category}</span>
+                                <span class="score-badge">分數：${template.score}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('載入範本時發生錯誤：' + error.message);
+                });
+        }
+
+        function closeTemplateModal() {
+            document.getElementById('templateListModal').style.display = 'none';
+        }
+
+        function viewTemplateDetail(templateId) {
+            fetch(`/api/template/${templateId}`)
+                .then(response => response.json())
+                .then(data => {
+                    const modal = document.getElementById('templateListModal');
+                    modal.innerHTML = `
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h2>${data.title}</h2>
+                                <span class="close" onclick="closeTemplateModal()">&times;</span>
+                            </div>
+                            <div class="modal-body">
+                                <div class="template-detail">
+                                    <div class="template-meta">
+                                        <span class="level-badge">${data.level}</span>
+                                        <span class="category-badge">${data.category}</span>
+                                        <span class="score-badge">分數：${data.score}</span>
+                                    </div>
+                                    <div class="template-content">
+                                        ${data.content}
+                                    </div>
+                                    <div class="template-analysis">
+                                        <h3>範文分析</h3>
+                                        ${data.analysis}
+                                    </div>
+                                    <div class="template-actions">
+                                        <button onclick="useTemplate(${templateId})" class="use-template-btn">使用此範本</button>
+                                        <button onclick="showTemplateList()" class="back-btn">返回列表</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('載入範本詳情時發生錯誤');
+                });
+        }
+
+        function useTemplate(templateId) {
+            fetch(`/api/template/${templateId}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('essay').value = data.content;
+                    closeTemplateModal();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('使用範本時發生錯誤');
+                });
+        }
+
+        function filterTemplates() {
+            const level = document.getElementById('templateLevel').value;
+            const category = document.getElementById('templateCategory').value;
+            
+            fetch(`/api/templates?level=${level}&category=${category}`)
+                .then(response => response.json())
+                .then(data => {
+                    const templateList = document.getElementById('templateList');
+                    templateList.innerHTML = data.templates.map(template => `
+                        <div class="template-item" onclick="viewTemplateDetail(${template.id})">
+                            <h3>${template.title}</h3>
+                            <div class="template-meta">
+                                <span class="level-badge">${template.level}</span>
+                                <span class="category-badge">${template.category}</span>
+                                <span class="score-badge">分數：${template.score}</span>
+                            </div>
+                        </div>
+                    `).join('');
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('篩選範本時發生錯誤');
+                });
+        }
+
+        // 點擊模態框外部關閉
+        window.onclick = function(event) {
+            const modal = document.getElementById('templateListModal');
+            if (event.target === modal) {
+                closeTemplateModal();
+            }
+        }
+
+        function clearContent() {
+            if (confirm('確定要清除所有內容嗎？')) {
+                document.getElementById('essay').value = '';
+                document.getElementById('title').value = '';
+            }
+        }
+
+        function submitEssay() {
+            const essay = document.getElementById('essay').value;
+            const level = document.getElementById('level').value;
+            const resultDiv = document.getElementById('result');
+            
+            if (!essay.trim()) {
+                alert('請輸入作文內容！');
+                return;
+            }
+
+            resultDiv.innerHTML = '<div class="loading">批改中，請稍候...</div>';
+            
+            fetch('/evaluate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    text: essay,
+                    level: level
+                })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('網路回應不正常');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.error) {
+                    resultDiv.innerHTML = `<div class="error">錯誤：${data.error}</div>`;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="feedback-container">
+                            <h2>批改結果</h2>
+                            <div class="model-info">使用模型：${data.model_used}</div>
+                            <div class="feedback-content">
+                                ${data.result}
+                            </div>
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `<div class="error">發生錯誤：${error.message}</div>`;
+            });
+        }
+    </script>
+
+    <style>
+        .editor-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            padding: 8px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .toolbar-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .clear-btn {
+            background-color: #FF4B4B;
+            color: white;
+            border: 2px solid #FF3333;
+        }
+
+        .clear-btn:hover {
+            background-color: #FF3333;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(255,75,75,0.4);
+        }
+
+        .template-btn {
+            background-color: #4B89FF;
+            color: white;
+            border: 2px solid #3377FF;
+        }
+
+        .template-btn:hover {
+            background-color: #3377FF;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 8px rgba(75,137,255,0.4);
+        }
+
+        .toolbar-btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .toolbar-btn:disabled {
+            background-color: #6c757d;
+            cursor: not-allowed;
+            opacity: 0.65;
+        }
+
+        #essay {
+            width: 100%;
+            padding: 15px;
+            border: 1px solid #ced4da;
+            border-radius: 8px;
+            font-size: 16px;
+            line-height: 1.6;
+            resize: vertical;
+            transition: border-color 0.2s ease;
+        }
+
+        #essay:focus {
+            outline: none;
+            border-color: #4B89FF;
+            box-shadow: 0 0 0 0.2rem rgba(75,137,255,0.25);
+        }
+
+        @media (max-width: 768px) {
+            .editor-toolbar {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .toolbar-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: relative;
+            background-color: white;
+            margin: 50px auto;
+            padding: 20px;
+            width: 80%;
+            max-width: 800px;
+            border-radius: 8px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .close {
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .template-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .template-filters select {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ddd;
+        }
+
+        .template-list {
+            display: grid;
+            gap: 15px;
+        }
+
+        .template-item {
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .template-item:hover {
+            background-color: #f8f9fa;
+        }
+
+        .template-meta {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .level-badge, .category-badge, .score-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .level-badge {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .category-badge {
+            background-color: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .score-badge {
+            background-color: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .template-detail {
+            padding: 20px;
+        }
+
+        .template-content {
+            white-space: pre-wrap;
+            line-height: 1.6;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            margin: 15px 0;
+        }
+
+        .template-analysis {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #fff3e0;
+            border-radius: 4px;
+        }
+
+        .template-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .use-template-btn, .back-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .use-template-btn {
+            background-color: #4CAF50;
+        }
+
+        .back-btn {
+            background-color: #6c757d;
+        }
+
+        .toolbar-btn {
+            padding: 5px 10px;
+            margin-right: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+            cursor: pointer;
+        }
+
+        .toolbar-btn:hover {
+            background-color: #e9ecef;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        .error {
+            color: #dc3545;
+            padding: 10px;
+            background-color: #f8d7da;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+
+        .feedback-container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 20px;
+        }
+
+        .feedback-content {
+            white-space: pre-wrap;
+            line-height: 1.6;
+        }
+
+        .submit-btn {
+            background-color: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+
+        .submit-btn:hover {
+            background-color: #45a049;
+        }
+
+        .submit-btn:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+
+        .model-info {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            padding: 5px 10px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .toolbar-btn {
+            text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+        }
+
+        .toolbar-btn i {
+            font-size: 16px;
+            margin-right: 4px;
+        }
+
+        .clear-btn {
+            background-image: linear-gradient(145deg, #FF4B4B, #FF3333);
+        }
+
+        .template-btn {
+            background-image: linear-gradient(145deg, #4B89FF, #3377FF);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .toolbar-btn:hover {
+            animation: pulse 1s infinite;
+        }
+    </style>
+</body>
+</html> 
