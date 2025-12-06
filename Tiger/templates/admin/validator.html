@@ -1,0 +1,271 @@
+{% extends "layout.html" %}
+{% block title %}資料驗證 - 管理介面{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>資料驗證工具</h1>
+
+    <div class="admin-nav">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-link">總覽</a>
+        <a href="{{ url_for('admin.manage_departments') }}" class="nav-link">系所管理</a>
+        <a href="{{ url_for('admin.manage_scores') }}" class="nav-link">錄取分數管理</a>
+        <a href="{{ url_for('admin.manage_exam_years') }}" class="nav-link">考試年度管理</a>
+        <a href="{{ url_for('admin.import_data') }}" class="nav-link">資料匯入</a>
+        <a href="{{ url_for('scraper.scraper_index') }}" class="nav-link">資料爬取</a>
+        <a href="{{ url_for('validator.validator_index') }}" class="nav-link active">資料驗證</a>
+    </div>
+
+    <div class="validator-section">
+        <h2>完整資料驗證</h2>
+        <p>檢查所有資料的完整性和正確性</p>
+        <button class="btn-primary" onclick="runValidation()">執行驗證</button>
+        
+        <div id="validationResult" class="result-container"></div>
+    </div>
+
+    <div class="validator-section">
+        <h2>查找缺失資料</h2>
+        <div class="form-group">
+            <label>考試年度</label>
+            <select id="examYearForMissing">
+                <option value="1">2023年</option>
+                <option value="2">2024年</option>
+            </select>
+            <button class="btn-primary" onclick="findMissingData()">查找缺失資料</button>
+        </div>
+        
+        <div id="missingDataResult" class="result-container"></div>
+    </div>
+
+    <div class="validator-section">
+        <h2>資料一致性檢查</h2>
+        <button class="btn-primary" onclick="checkConsistency()">檢查一致性</button>
+        
+        <div id="consistencyResult" class="result-container"></div>
+    </div>
+</div>
+
+<style>
+.validator-section {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.health-score {
+    font-size: 32px;
+    font-weight: bold;
+    padding: 20px;
+    border-radius: 5px;
+    text-align: center;
+    margin: 20px 0;
+}
+
+.health-score.excellent {
+    background: #d4edda;
+    color: #155724;
+}
+
+.health-score.good {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+.health-score.warning {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.health-score.poor {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.issue-item {
+    padding: 10px;
+    margin: 5px 0;
+    border-left: 4px solid #dc3545;
+    background: #f8f9fa;
+    border-radius: 3px;
+}
+
+.issue-item.severity-high {
+    border-left-color: #dc3545;
+}
+
+.issue-item.severity-medium {
+    border-left-color: #ffc107;
+}
+
+.issue-item.severity-low {
+    border-left-color: #17a2b8;
+}
+
+.issue-type {
+    font-weight: bold;
+    color: #666;
+    font-size: 12px;
+}
+</style>
+
+<script>
+async function runValidation() {
+    const resultDiv = document.getElementById('validationResult');
+    resultDiv.innerHTML = '<p>驗證中...</p>';
+    
+    try {
+        const response = await fetch('/validator/api/validate');
+        const result = await response.json();
+        
+        if (result.success) {
+            displayValidationResult(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">驗證失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayValidationResult(data) {
+    const resultDiv = document.getElementById('validationResult');
+    
+    const healthScore = data.summary.health_score;
+    let healthClass = 'excellent';
+    if (healthScore < 70) healthClass = 'poor';
+    else if (healthScore < 85) healthClass = 'warning';
+    else if (healthScore < 95) healthClass = 'good';
+    
+    let html = `
+        <div class="health-score ${healthClass}">
+            <div>資料健康度</div>
+            <div>${healthScore.toFixed(1)}%</div>
+        </div>
+        
+        <div class="summary-stats">
+            <p>總項目數：${data.summary.total_items}</p>
+            <p>發現問題：${data.summary.total_issues}</p>
+        </div>
+    `;
+    
+    // 各類別驗證結果
+    const categories = [
+        { key: 'departments', name: '系所資料' },
+        { key: 'admission_scores', name: '錄取分數' },
+        { key: 'exam_years', name: '考試年度' },
+        { key: 'mock_exams', name: '模擬考記錄' }
+    ];
+    
+    categories.forEach(cat => {
+        const result = data[cat.key];
+        if (result) {
+            html += `<h3>${cat.name}</h3>`;
+            html += `<p>總數：${result.total}，問題：${result.issues.length}</p>`;
+            
+            if (result.issues.length > 0) {
+                html += '<div class="issues-list">';
+                result.issues.slice(0, 20).forEach(issue => {
+                    html += `
+                        <div class="issue-item severity-${issue.severity}">
+                            <div class="issue-type">[${issue.type}] ${issue.severity}</div>
+                            <div><strong>${issue.item}</strong></div>
+                            <div>${issue.message}</div>
+                        </div>
+                    `;
+                });
+                if (result.issues.length > 20) {
+                    html += `<p>...還有 ${result.issues.length - 20} 個問題</p>`;
+                }
+                html += '</div>';
+            }
+        }
+    });
+    
+    resultDiv.innerHTML = html;
+}
+
+async function findMissingData() {
+    const examYearId = document.getElementById('examYearForMissing').value;
+    const resultDiv = document.getElementById('missingDataResult');
+    resultDiv.innerHTML = '<p>查找中...</p>';
+    
+    try {
+        const response = await fetch(`/validator/api/missing_data?exam_year_id=${examYearId}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayMissingData(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">查找失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayMissingData(data) {
+    const resultDiv = document.getElementById('missingDataResult');
+    
+    let html = `
+        <h3>${data.exam_year}年 ${data.exam_type} 缺失資料</h3>
+        <p>總系所數：${data.total_departments}</p>
+        <p>有錄取分數：${data.departments_with_scores}</p>
+        <p>缺少錄取分數：${data.departments_without_scores}</p>
+        
+        <h4>缺少錄取分數的系所：</h4>
+        <ul>
+    `;
+    
+    data.missing_departments.forEach(dept => {
+        html += `<li>${dept.department_name}</li>`;
+    });
+    
+    html += '</ul>';
+    
+    resultDiv.innerHTML = html;
+}
+
+async function checkConsistency() {
+    const resultDiv = document.getElementById('consistencyResult');
+    resultDiv.innerHTML = '<p>檢查中...</p>';
+    
+    try {
+        const response = await fetch('/validator/api/consistency');
+        const result = await response.json();
+        
+        if (result.success) {
+            displayConsistencyResult(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">檢查失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayConsistencyResult(data) {
+    const resultDiv = document.getElementById('consistencyResult');
+    
+    let html = `<h3>一致性檢查結果</h3>`;
+    html += `<p>發現問題：${data.total_issues}</p>`;
+    
+    if (data.issues.length > 0) {
+        html += '<div class="issues-list">';
+        data.issues.forEach(issue => {
+            html += `
+                <div class="issue-item severity-${issue.severity}">
+                    <div><strong>${issue.item}</strong></div>
+                    <div>${issue.message}</div>
+                </div>
+            `;
+        });
+        html += '</div>';
+    } else {
+        html += '<p class="success">✓ 資料一致性良好</p>';
+    }
+    
+    resultDiv.innerHTML = html;
+}
+</script>
+{% endblock %}

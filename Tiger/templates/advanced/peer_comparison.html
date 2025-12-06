@@ -1,0 +1,243 @@
+{% extends "layout.html" %}
+{% block title %}同儕比較 - 落點預測系統{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="advanced-container">
+    <h1>同儕比較（匿名）</h1>
+    <p class="description">與其他學生進行匿名比較，了解您的相對位置</p>
+    
+    <div class="info-box">
+        <p><strong>隱私保護：</strong>所有比較資料都是匿名的，不會顯示個人資訊</p>
+    </div>
+    
+    <div class="comparison-controls">
+        <div class="form-group">
+            <label>考試類型</label>
+            <select id="examType" onchange="loadComparison()">
+                <option value="">全部</option>
+                <option value="學測">學測</option>
+                <option value="統測">統測</option>
+            </select>
+        </div>
+        <button class="btn-primary" onclick="loadComparison()">重新載入</button>
+    </div>
+    
+    <div id="comparisonResult" class="result-container">
+        <p>載入中...</p>
+    </div>
+</div>
+
+<style>
+.comparison-controls {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 15px;
+    align-items: flex-end;
+}
+
+.info-box {
+    background: #e7f3ff;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    border-left: 4px solid #007bff;
+}
+
+.comparison-summary {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.position-badge {
+    display: inline-block;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 18px;
+    font-weight: bold;
+    margin: 10px 0;
+}
+
+.position-badge.top10 {
+    background: #d4edda;
+    color: #155724;
+}
+
+.position-badge.top25 {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+.position-badge.average {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.position-badge.lower {
+    background: #f8d7da;
+    color: #721c24;
+}
+</style>
+
+<script>
+let comparisonChart = null;
+
+async function loadComparison() {
+    const examType = document.getElementById('examType').value;
+    const url = examType ? `/peer/api/statistics?exam_type=${examType}` : '/peer/api/statistics';
+    
+    const resultDiv = document.getElementById('comparisonResult');
+    resultDiv.innerHTML = '<p>載入中...</p>';
+    
+    try {
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayComparison(result.data);
+            loadSubjectComparison(examType);
+        } else {
+            resultDiv.innerHTML = `<p class="error">載入失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayComparison(data) {
+    const resultDiv = document.getElementById('comparisonResult');
+    
+    const position = data.comparison.position;
+    let positionClass = 'average';
+    if (position.includes('前10%')) positionClass = 'top10';
+    else if (position.includes('前25%')) positionClass = 'top25';
+    else if (position.includes('後')) positionClass = 'lower';
+    
+    let html = `
+        <div class="comparison-summary">
+            <h2>您的成績位置</h2>
+            <div style="text-align: center;">
+                <div class="position-badge ${positionClass}">${position}</div>
+                <p>您的分數：<strong>${data.student_score.toFixed(1)}</strong></p>
+                <p>在 ${data.peer_count} 位同儕中排名前 ${(100 - data.student_percentile).toFixed(1)}%</p>
+            </div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>${data.peer_statistics.mean.toFixed(1)}</h3>
+                <p>同儕平均</p>
+                <small>${data.comparison.vs_mean > 0 ? '+' : ''}${data.comparison.vs_mean.toFixed(1)}</small>
+            </div>
+            <div class="stat-card">
+                <h3>${data.peer_statistics.median.toFixed(1)}</h3>
+                <p>同儕中位數</p>
+                <small>${data.comparison.vs_median > 0 ? '+' : ''}${data.comparison.vs_median.toFixed(1)}</small>
+            </div>
+            <div class="stat-card">
+                <h3>${data.peer_statistics.min.toFixed(1)}</h3>
+                <p>最低分</p>
+            </div>
+            <div class="stat-card">
+                <h3>${data.peer_statistics.max.toFixed(1)}</h3>
+                <p>最高分</p>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="comparisonChart"></canvas>
+        </div>
+    `;
+    
+    resultDiv.innerHTML = html;
+    
+    // 繪製圖表
+    drawComparisonChart(data);
+}
+
+function drawComparisonChart(data) {
+    const ctx = document.getElementById('comparisonChart').getContext('2d');
+    
+    const labels = Object.keys(data.score_distribution);
+    const values = Object.values(data.score_distribution);
+    
+    if (comparisonChart) {
+        comparisonChart.destroy();
+    }
+    
+    comparisonChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '人數分布',
+                data: values,
+                backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+async function loadSubjectComparison(examType) {
+    const url = examType ? `/peer/api/subjects?exam_type=${examType}` : '/peer/api/subjects';
+    
+    try {
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            displaySubjectComparison(result.data);
+        }
+    } catch (error) {
+        console.error('載入各科比較失敗:', error);
+    }
+}
+
+function displaySubjectComparison(data) {
+    const resultDiv = document.getElementById('comparisonResult');
+    
+    let html = '<h3>各科比較</h3><div class="subjects-comparison">';
+    
+    for (const [key, subject] of Object.entries(data.subjects)) {
+        const diff = subject.difference;
+        const diffClass = diff > 0 ? 'text-success' : diff < 0 ? 'text-danger' : '';
+        
+        html += `
+            <div class="subject-card">
+                <h4>${subject.name}</h4>
+                <p>您的分數：<strong>${subject.student_score.toFixed(1)}</strong></p>
+                <p>同儕平均：${subject.peer_mean.toFixed(1)}</p>
+                <p class="${diffClass}">差距：${diff > 0 ? '+' : ''}${diff.toFixed(1)}</p>
+                <p>排名：前 ${(100 - subject.percentile).toFixed(1)}%</p>
+                <span class="badge ${subject.strength === '強項' ? 'badge-success' : subject.strength === '弱項' ? 'badge-danger' : ''}">${subject.strength}</span>
+            </div>
+        `;
+    }
+    
+    html += '</div>';
+    
+    resultDiv.innerHTML += html;
+}
+
+// 頁面載入時自動載入
+document.addEventListener('DOMContentLoaded', () => {
+    loadComparison();
+});
+</style>
+{% endblock %}

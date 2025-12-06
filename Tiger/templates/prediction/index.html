@@ -145,11 +145,17 @@
             </div>
 
             <button type="submit" class="btn-primary">開始分析</button>
+            <button type="button" class="btn-secondary" onclick="generateReport()" style="margin-left: 10px;">📄 生成 PDF 報告</button>
         </form>
 
         <div id="analyzeResult" class="result-container">
             <div id="chartContainer" style="display: none; margin-bottom: 20px;">
                 <canvas id="predictionChart"></canvas>
+            </div>
+            <div id="aiAdviceContainer" style="display: none; margin-top: 20px;">
+                <h3>🤖 AI 升學建議</h3>
+                <div id="aiAdvice" class="ai-advice-box"></div>
+                <button class="btn-secondary" onclick="loadAIAdvice()">重新生成建議</button>
             </div>
         </div>
     </div>
@@ -458,6 +464,25 @@
     margin-bottom: 20px;
     box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
+
+.ai-advice-box {
+    background: #f8f9fa;
+    border-left: 4px solid #007bff;
+    padding: 20px;
+    border-radius: 5px;
+    margin: 15px 0;
+}
+
+.advice-content {
+    line-height: 1.8;
+    color: #333;
+}
+
+.advice-content h4 {
+    color: #007bff;
+    margin-top: 15px;
+    margin-bottom: 10px;
+}
 </style>
 
 <script>
@@ -626,6 +651,52 @@ document.getElementById('analyzeForm').addEventListener('submit', async (e) => {
 
 let predictionChart = null;
 
+// 載入 AI 建議
+async function loadAIAdvice() {
+    const mockExamId = document.getElementById('selectMockExam').value;
+    const examYearId = document.getElementById('examYear').value;
+    
+    if (!mockExamId) {
+        alert('請先選擇模擬考');
+        return;
+    }
+    
+    // 取得模擬考分數
+    const mockExams = await fetch('/prediction/api/mock_exams').then(r => r.json());
+    const mockExam = mockExams.mock_exams.find(e => e.id == mockExamId);
+    
+    if (!mockExam) {
+        alert('找不到模擬考資料');
+        return;
+    }
+    
+    const adviceDiv = document.getElementById('aiAdvice');
+    adviceDiv.innerHTML = '<p>生成中...</p>';
+    document.getElementById('aiAdviceContainer').style.display = 'block';
+    
+    try {
+        const response = await fetch('/ai/api/admission_advice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                student_score: mockExam.total_score,
+                exam_year_id: parseInt(examYearId),
+                exam_type: mockExam.exam_type
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            adviceDiv.innerHTML = `<div class="advice-content">${result.advice.replace(/\n/g, '<br>')}</div>`;
+        } else {
+            adviceDiv.innerHTML = `<p class="error">生成失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        adviceDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
 // 顯示分析結果
 function displayAnalysisResults(predictions) {
     const resultDiv = document.getElementById('analyzeResult');
@@ -714,6 +785,13 @@ function displayAnalysisResults(predictions) {
     html += '</div>';
     
     resultDiv.innerHTML = html;
+    
+    // 顯示 AI 建議按鈕
+    const adviceContainer = document.getElementById('aiAdviceContainer');
+    if (adviceContainer) {
+        adviceContainer.style.display = 'block';
+        document.getElementById('aiAdvice').innerHTML = '<button class="btn-primary" onclick="loadAIAdvice()">🤖 獲取 AI 升學建議</button>';
+    }
 }
 
 // 顯示圖表
@@ -788,6 +866,53 @@ async function loadHistory() {
         }
     } catch (error) {
         resultDiv.innerHTML = `<p class="error">載入失敗: ${error.message}</p>`;
+    }
+}
+
+// 生成 PDF 報告
+async function generateReport() {
+    const mockExamId = document.getElementById('selectMockExam').value;
+    const examYearId = document.getElementById('examYear').value;
+    
+    if (!mockExamId) {
+        alert('請先選擇模擬考並執行分析');
+        return;
+    }
+    
+    // 取得模擬考分數
+    const mockExams = await fetch('/prediction/api/mock_exams').then(r => r.json());
+    const mockExam = mockExams.mock_exams.find(e => e.id == mockExamId);
+    
+    if (!mockExam) {
+        alert('找不到模擬考資料');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/report/api/prediction_report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                student_score: mockExam.total_score,
+                exam_year_id: parseInt(examYearId),
+                exam_type: mockExam.exam_type,
+                student_name: '{{ current_user.username }}'
+            })
+        });
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `落點預測報告_${new Date().toISOString().split('T')[0]}.pdf`;
+            a.click();
+        } else {
+            const error = await response.json();
+            alert('生成報告失敗: ' + (error.error || '未知錯誤'));
+        }
+    } catch (error) {
+        alert('發生錯誤: ' + error.message);
     }
 }
 

@@ -8,6 +8,15 @@ from models.prediction_models import (
     ExamYear, Department, AdmissionScore, 
     ScoreConversion, MockExamScore, StudentPrediction
 )
+try:
+    from verification_models import AdmissionResult
+except ImportError:
+    AdmissionResult = None
+
+try:
+    from notification_models import Notification
+except ImportError:
+    Notification = None
 
 def init_prediction_database():
     """初始化預測系統資料庫"""
@@ -144,6 +153,12 @@ def init_prediction_database():
         
         db.session.commit()
         print(f"✓ 已建立 {len(conversion_data)} 筆分數轉換規則")
+        
+        # 建立其他資料表（如果存在）
+        if AdmissionResult:
+            print("✓ 錄取結果驗證表已建立")
+        if Notification:
+            print("✓ 通知表已建立")
         
         print("\n資料庫初始化完成！")
         print("\n注意事項：")

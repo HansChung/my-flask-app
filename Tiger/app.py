@@ -998,6 +998,86 @@ def create_app():
     except ImportError as e:
         app.logger.warning(f"無法載入進階功能路由: {str(e)}")
 
+    # 註冊 AI 建議功能的 Blueprint
+    try:
+        from ai_routes import ai_bp
+        app.register_blueprint(ai_bp)
+        app.logger.info("AI 建議功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入 AI 建議功能路由: {str(e)}")
+
+    # 註冊多模擬考分析功能的 Blueprint
+    try:
+        from multi_exam_routes import multi_exam_bp
+        app.register_blueprint(multi_exam_bp)
+        app.logger.info("多模擬考分析功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入多模擬考分析功能路由: {str(e)}")
+
+    # 註冊報告生成功能的 Blueprint
+    try:
+        from report_routes import report_bp
+        app.register_blueprint(report_bp)
+        app.logger.info("報告生成功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入報告生成功能路由: {str(e)}")
+
+    # 註冊資料驗證功能的 Blueprint
+    try:
+        from validator_routes import validator_bp
+        app.register_blueprint(validator_bp)
+        app.logger.info("資料驗證功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入資料驗證功能路由: {str(e)}")
+
+    # 註冊批量操作功能的 Blueprint
+    try:
+        from batch_routes import batch_bp
+        app.register_blueprint(batch_bp)
+        app.logger.info("批量操作功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入批量操作功能路由: {str(e)}")
+
+    # 註冊錄取結果驗證功能的 Blueprint
+    try:
+        from verification_routes import verification_bp
+        app.register_blueprint(verification_bp)
+        app.logger.info("錄取結果驗證功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入錄取結果驗證功能路由: {str(e)}")
+
+    # 註冊同儕比較功能的 Blueprint
+    try:
+        from peer_routes import peer_bp
+        app.register_blueprint(peer_bp)
+        app.logger.info("同儕比較功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入同儕比較功能路由: {str(e)}")
+
+    # 註冊資料備份功能的 Blueprint
+    try:
+        from backup_routes import backup_bp
+        app.register_blueprint(backup_bp)
+        app.logger.info("資料備份功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入資料備份功能路由: {str(e)}")
+
+    # 註冊通知系統的 Blueprint
+    try:
+        from notification_routes import notification_bp
+        app.register_blueprint(notification_bp)
+        app.logger.info("通知系統路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入通知系統路由: {str(e)}")
+
+    # 註冊目標設定功能的 Blueprint
+    try:
+        from goal_routes import goal_bp
+        app.register_blueprint(goal_bp)
+        app.logger.info("目標設定功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入目標設定功能路由: {str(e)}")
+
     return app
 
 # 創建應用實例

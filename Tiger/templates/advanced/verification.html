@@ -1,0 +1,279 @@
+{% extends "layout.html" %}
+{% block title %}錄取結果驗證 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="advanced-container">
+    <h1>錄取結果驗證</h1>
+    <p class="description">回報實際錄取結果，幫助我們改進預測準確度</p>
+    
+    <div class="verification-form">
+        <h2>提交錄取結果</h2>
+        <form id="submitResultForm">
+            <div class="form-group">
+                <label>系所 *</label>
+                <select id="departmentId" required>
+                    <option value="">請選擇</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>考試年度 *</label>
+                <select id="examYearId" required>
+                    <option value="1">2023年</option>
+                    <option value="2">2024年</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>是否錄取 *</label>
+                <select id="isAdmitted" required>
+                    <option value="">請選擇</option>
+                    <option value="true">錄取</option>
+                    <option value="false">未錄取</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>實際錄取分數（可選）</label>
+                <input type="number" id="actualScore" step="0.1" placeholder="如果知道實際分數">
+            </div>
+            
+            <div class="form-group">
+                <label>備註（可選）</label>
+                <textarea id="notes" rows="3" placeholder="任何補充說明"></textarea>
+            </div>
+            
+            <button type="submit" class="btn-primary">提交結果</button>
+        </form>
+        
+        <div id="submitResult" class="result-message"></div>
+    </div>
+    
+    <div class="verification-stats">
+        <h2>驗證統計</h2>
+        <div id="statsResult" class="result-container">
+            <p>載入中...</p>
+        </div>
+    </div>
+    
+    <div class="my-results">
+        <h2>我的驗證記錄</h2>
+        <div id="myResults" class="result-container">
+            <p>載入中...</p>
+        </div>
+    </div>
+</div>
+
+<style>
+.verification-form {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.verification-stats, .my-results {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.stat-card {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.stat-card h3 {
+    margin: 0;
+    font-size: 24px;
+    color: #007bff;
+}
+
+.result-item {
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 15px;
+    margin-bottom: 10px;
+}
+
+.result-item.admitted {
+    border-left: 4px solid #28a745;
+}
+
+.result-item.not-admitted {
+    border-left: 4px solid #dc3545;
+}
+</style>
+
+<script>
+// 載入系所列表
+async function loadDepartments() {
+    try {
+        const response = await fetch('/prediction/api/departments');
+        const data = await response.json();
+        
+        const select = document.getElementById('departmentId');
+        select.innerHTML = '<option value="">請選擇</option>';
+        
+        if (data.success) {
+            data.departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept.id;
+                option.textContent = `${dept.university_name} ${dept.department_name}`;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('載入系所列表失敗:', error);
+    }
+}
+
+// 提交結果
+document.getElementById('submitResultForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const resultDiv = document.getElementById('submitResult');
+    resultDiv.className = 'result-message';
+    resultDiv.textContent = '提交中...';
+    resultDiv.style.display = 'block';
+    
+    const data = {
+        department_id: parseInt(document.getElementById('departmentId').value),
+        exam_year_id: parseInt(document.getElementById('examYearId').value),
+        is_admitted: document.getElementById('isAdmitted').value === 'true',
+        actual_score: parseFloat(document.getElementById('actualScore').value) || undefined,
+        notes: document.getElementById('notes').value || undefined
+    };
+    
+    try {
+        const response = await fetch('/verification/api/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            resultDiv.className = 'result-message success';
+            resultDiv.innerHTML = `
+                <strong>✓ 提交成功！</strong><br>
+                ${result.accuracy ? `預測準確度: ${result.accuracy.toFixed(1)}%` : ''}
+                ${result.prediction_error ? `預測誤差: ${result.prediction_error.toFixed(1)}分` : ''}
+            `;
+            
+            // 清空表單
+            document.getElementById('submitResultForm').reset();
+            
+            // 重新載入統計和記錄
+            loadStats();
+            loadMyResults();
+        } else {
+            resultDiv.className = 'result-message error';
+            resultDiv.innerHTML = `<strong>✗ 提交失敗：</strong>${result.error || '未知錯誤'}`;
+        }
+    } catch (error) {
+        resultDiv.className = 'result-message error';
+        resultDiv.innerHTML = `<strong>✗ 發生錯誤：</strong>${error.message}`;
+    }
+});
+
+// 載入統計
+async function loadStats() {
+    const resultDiv = document.getElementById('statsResult');
+    
+    try {
+        const response = await fetch('/verification/api/stats');
+        const result = await response.json();
+        
+        if (result.success) {
+            const stats = result.data;
+            
+            if (stats.total === 0) {
+                resultDiv.innerHTML = '<p>尚無驗證資料</p>';
+                return;
+            }
+            
+            let html = '<div class="stats-grid">';
+            html += `<div class="stat-card"><h3>${stats.total}</h3><p>總驗證數</p></div>`;
+            html += `<div class="stat-card"><h3>${stats.admitted_count}</h3><p>錄取</p></div>`;
+            html += `<div class="stat-card"><h3>${stats.not_admitted_count}</h3><p>未錄取</p></div>`;
+            
+            if (stats.average_accuracy) {
+                html += `<div class="stat-card"><h3>${stats.average_accuracy.toFixed(1)}%</h3><p>平均準確度</p></div>`;
+            }
+            
+            html += `<div class="stat-card"><h3>${stats.prediction_accuracy.toFixed(1)}%</h3><p>預測準確率</p></div>`;
+            html += '</div>';
+            
+            resultDiv.innerHTML = html;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">載入失敗: ${error.message}</p>`;
+    }
+}
+
+// 載入我的記錄
+async function loadMyResults() {
+    const resultDiv = document.getElementById('myResults');
+    
+    try {
+        const response = await fetch('/verification/api/my_results');
+        const result = await response.json();
+        
+        if (result.success) {
+            const data = result.data;
+            
+            if (data.total === 0) {
+                resultDiv.innerHTML = '<p>尚無驗證記錄</p>';
+                return;
+            }
+            
+            let html = `<p>共 ${data.total} 筆記錄</p>`;
+            
+            data.results.forEach(r => {
+                html += `<div class="result-item ${r.is_admitted ? 'admitted' : 'not-admitted'}">`;
+                html += `<h4>${r.department_name}</h4>`;
+                html += `<p>結果：${r.is_admitted ? '✓ 錄取' : '✗ 未錄取'}</p>`;
+                
+                if (r.actual_score) {
+                    html += `<p>實際分數：${r.actual_score.toFixed(1)}</p>`;
+                }
+                
+                if (r.predicted_score) {
+                    html += `<p>預測分數：${r.predicted_score.toFixed(1)}</p>`;
+                }
+                
+                if (r.accuracy) {
+                    html += `<p>預測準確度：${r.accuracy.toFixed(1)}%</p>`;
+                }
+                
+                html += `<p><small>${new Date(r.created_at).toLocaleString('zh-TW')}</small></p>`;
+                html += '</div>';
+            });
+            
+            resultDiv.innerHTML = html;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">載入失敗: ${error.message}</p>`;
+    }
+}
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', () => {
+    loadDepartments();
+    loadStats();
+    loadMyResults();
+});
+</script>
+{% endblock %}

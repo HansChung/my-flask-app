@@ -5,7 +5,10 @@
 <div class="admin-container">
     <div class="page-header">
         <h1>系所管理</h1>
-        <button class="btn-primary" onclick="showAddModal()">➕ 新增系所</button>
+        <div>
+            <button class="btn-secondary" onclick="showBatchModal()">📦 批量操作</button>
+            <button class="btn-primary" onclick="showAddModal()">➕ 新增系所</button>
+        </div>
     </div>
 
     <div class="admin-nav">
@@ -50,9 +53,22 @@
                     <th>操作</th>
                 </tr>
             </thead>
+            <thead>
+                <tr>
+                    <th><input type="checkbox" id="selectAll" onchange="toggleSelectAll()"></th>
+                    <th>大學名稱</th>
+                    <th>系所名稱</th>
+                    <th>考試類型</th>
+                    <th>組別</th>
+                    <th>地區</th>
+                    <th>狀態</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
             <tbody>
                 {% for dept in departments.items %}
                 <tr>
+                    <td><input type="checkbox" class="dept-checkbox" value="{{ dept.id }}"></td>
                     <td>{{ dept.university_name }}</td>
                     <td>{{ dept.department_name }}</td>
                     <td>{{ dept.exam_type }}</td>
@@ -395,6 +411,144 @@ window.onclick = function(event) {
     const modal = document.getElementById('departmentModal');
     if (event.target == modal) {
         closeModal();
+    }
+}
+
+// 批量操作
+function toggleSelectAll() {
+    const selectAll = document.getElementById('selectAll');
+    const checkboxes = document.querySelectorAll('.dept-checkbox');
+    checkboxes.forEach(cb => cb.checked = selectAll.checked);
+}
+
+function getSelectedIds() {
+    const checkboxes = document.querySelectorAll('.dept-checkbox:checked');
+    return Array.from(checkboxes).map(cb => parseInt(cb.value));
+}
+
+function showBatchModal() {
+    const selectedIds = getSelectedIds();
+    if (selectedIds.length === 0) {
+        alert('請至少選擇一個系所');
+        return;
+    }
+    
+    // 建立批量操作模態框
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.id = 'batchModal';
+    modal.innerHTML = `
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>批量操作（已選擇 ${selectedIds.length} 個系所）</h2>
+                <span class="close" onclick="closeBatchModal()">&times;</span>
+            </div>
+            <div style="padding: 20px;">
+                <div class="form-group">
+                    <label>操作類型</label>
+                    <select id="batchAction">
+                        <option value="update">批量更新</option>
+                        <option value="toggle">批量啟用/停用</option>
+                        <option value="delete">批量刪除</option>
+                    </select>
+                </div>
+                <div id="batchUpdateFields" class="form-group">
+                    <label>地區</label>
+                    <select id="batchLocation">
+                        <option value="">不變更</option>
+                        <option value="台北">台北</option>
+                        <option value="新北">新北</option>
+                        <option value="桃園">桃園</option>
+                        <option value="新竹">新竹</option>
+                        <option value="台中">台中</option>
+                        <option value="台南">台南</option>
+                        <option value="高雄">高雄</option>
+                    </select>
+                </div>
+                <div id="batchToggleFields" class="form-group" style="display: none;">
+                    <label>狀態</label>
+                    <select id="batchIsActive">
+                        <option value="true">啟用</option>
+                        <option value="false">停用</option>
+                    </select>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeBatchModal()">取消</button>
+                    <button type="button" class="btn-primary" onclick="executeBatchOperation()">執行</button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    modal.style.display = 'block';
+    
+    // 監聽操作類型變化
+    document.getElementById('batchAction').addEventListener('change', (e) => {
+        const action = e.target.value;
+        document.getElementById('batchUpdateFields').style.display = action === 'update' ? 'block' : 'none';
+        document.getElementById('batchToggleFields').style.display = action === 'toggle' ? 'block' : 'none';
+    });
+}
+
+function closeBatchModal() {
+    const modal = document.getElementById('batchModal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
+async function executeBatchOperation() {
+    const selectedIds = getSelectedIds();
+    const action = document.getElementById('batchAction').value;
+    
+    try {
+        let result;
+        
+        if (action === 'update') {
+            const updates = {};
+            const location = document.getElementById('batchLocation').value;
+            if (location) updates.location = location;
+            
+            const response = await fetch('/batch/api/departments/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ department_ids: selectedIds, updates })
+            });
+            result = await response.json();
+            
+        } else if (action === 'toggle') {
+            const isActive = document.getElementById('batchIsActive').value === 'true';
+            
+            const response = await fetch('/batch/api/departments/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ department_ids: selectedIds, is_active: isActive })
+            });
+            result = await response.json();
+            
+        } else if (action === 'delete') {
+            if (!confirm(`確定要刪除 ${selectedIds.length} 個系所嗎？此操作無法復原！`)) {
+                return;
+            }
+            
+            const response = await fetch('/batch/api/departments/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ department_ids: selectedIds })
+            });
+            result = await response.json();
+        }
+        
+        if (result.success) {
+            alert(`操作成功：${result.updated || result.deleted || 0} 個項目已處理`);
+            closeBatchModal();
+            location.reload();
+        } else {
+            alert(`操作失敗：${result.error || '未知錯誤'}`);
+        }
+    } catch (error) {
+        alert('發生錯誤: ' + error.message);
     }
 }
 </script>

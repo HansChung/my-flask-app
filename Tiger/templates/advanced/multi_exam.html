@@ -1,0 +1,275 @@
+{% extends "layout.html" %}
+{% block title %}多模擬考整合分析 - 落點預測系統{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="advanced-container">
+    <h1>多模擬考整合分析</h1>
+    <p class="description">整合多次模擬考成績，進行更準確的落點預測</p>
+    
+    <div class="analysis-controls">
+        <div class="form-group">
+            <label>考試類型</label>
+            <select id="examType">
+                <option value="">全部</option>
+                <option value="學測">學測</option>
+                <option value="統測">統測</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>分析方法</label>
+            <select id="method">
+                <option value="weighted_average">加權平均（推薦）</option>
+                <option value="trend">趨勢預測</option>
+                <option value="best_score">最佳成績</option>
+            </select>
+        </div>
+        
+        <button class="btn-primary" onclick="analyzeExams()">開始分析</button>
+    </div>
+    
+    <div id="analysisResult" class="result-container">
+        <p>請選擇考試類型和分析方法，然後點擊「開始分析」</p>
+    </div>
+</div>
+
+<style>
+.analysis-controls {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 15px;
+    align-items: flex-end;
+}
+
+.method-explanation {
+    background: #e7f3ff;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.method-explanation h4 {
+    margin-top: 0;
+    color: #007bff;
+}
+
+.prediction-summary {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.summary-card {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.summary-card h3 {
+    margin: 0;
+    font-size: 24px;
+    color: #007bff;
+}
+
+.confidence-badge {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.confidence-high {
+    background: #d4edda;
+    color: #155724;
+}
+
+.confidence-medium {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.confidence-low {
+    background: #f8d7da;
+    color: #721c24;
+}
+</style>
+
+<script>
+let analysisChart = null;
+
+async function analyzeExams() {
+    const examType = document.getElementById('examType').value;
+    const method = document.getElementById('method').value;
+    
+    const resultDiv = document.getElementById('analysisResult');
+    resultDiv.innerHTML = '<p>分析中...</p>';
+    
+    try {
+        const url = `/multi_exam/api/analyze?method=${method}${examType ? '&exam_type=' + examType : ''}`;
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayAnalysis(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">分析失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayAnalysis(data) {
+    const resultDiv = document.getElementById('analysisResult');
+    
+    // 方法說明
+    const methodNames = {
+        'weighted_average': '加權平均法',
+        'trend': '趨勢預測法',
+        'best_score': '最佳成績法'
+    };
+    
+    const methodDescs = {
+        'weighted_average': '越近期的考試權重越高，適合成績穩定的學生',
+        'trend': '根據成績變化趨勢預測，適合成績有明顯進步的學生',
+        'best_score': '使用最高分預測，適合發揮不穩定的學生'
+    };
+    
+    let html = `
+        <div class="method-explanation">
+            <h4>${methodNames[data.method]}</h4>
+            <p>${methodDescs[data.method]}</p>
+        </div>
+    `;
+    
+    // 預測摘要
+    html += '<div class="prediction-summary">';
+    html += `<div class="summary-card">`;
+    html += `<h3>${data.predicted_total_score.toFixed(1)}</h3>`;
+    html += `<p>預測總分</p>`;
+    html += `</div>`;
+    
+    html += `<div class="summary-card">`;
+    html += `<h3>${data.statistics.mean.toFixed(1)}</h3>`;
+    html += `<p>平均分數</p>`;
+    html += `</div>`;
+    
+    html += `<div class="summary-card">`;
+    html += `<h3>${data.statistics.trend}</h3>`;
+    html += `<p>成績趨勢</p>`;
+    html += `</div>`;
+    
+    html += `<div class="summary-card">`;
+    const confidence = data.confidence;
+    const confidenceClass = confidence > 0.7 ? 'confidence-high' : 
+                           confidence > 0.5 ? 'confidence-medium' : 'confidence-low';
+    html += `<h3><span class="confidence-badge ${confidenceClass}">${(confidence * 100).toFixed(0)}%</span></h3>`;
+    html += `<p>預測信心度</p>`;
+    html += `</div>`;
+    
+    html += '</div>';
+    
+    // 圖表
+    html += '<div class="chart-container"><canvas id="analysisChart"></canvas></div>';
+    
+    // 各科預測
+    if (Object.keys(data.subject_predictions).length > 0) {
+        html += '<h3>各科預測分數</h3>';
+        html += '<div class="subject-predictions">';
+        for (const [subject, score] of Object.entries(data.subject_predictions)) {
+            html += `<div class="subject-card">`;
+            html += `<strong>${getSubjectName(subject)}</strong>: ${score.toFixed(1)}`;
+            html += `</div>`;
+        }
+        html += '</div>';
+    }
+    
+    // 考試記錄
+    html += '<h3>考試記錄</h3>';
+    html += '<table class="data-table"><thead><tr><th>考試名稱</th><th>日期</th><th>總分</th></tr></thead><tbody>';
+    data.exams.forEach(exam => {
+        html += '<tr>';
+        html += `<td>${exam.exam_name}</td>`;
+        html += `<td>${exam.exam_date || '-'}</td>`;
+        html += `<td><strong>${exam.total_score.toFixed(1)}</strong></td>`;
+        html += '</tr>';
+    });
+    html += '</tbody></table>';
+    
+    resultDiv.innerHTML = html;
+    
+    // 繪製圖表
+    drawAnalysisChart(data);
+}
+
+function drawAnalysisChart(data) {
+    const ctx = document.getElementById('analysisChart').getContext('2d');
+    
+    const labels = data.exams.map(e => e.exam_name);
+    const scores = data.exams.map(e => e.total_score);
+    const predicted = data.predicted_total_score;
+    
+    if (analysisChart) {
+        analysisChart.destroy();
+    }
+    
+    analysisChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [...labels, '預測'],
+            datasets: [
+                {
+                    label: '實際分數',
+                    data: [...scores, null],
+                    borderColor: '#007bff',
+                    backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                    tension: 0.4
+                },
+                {
+                    label: '預測分數',
+                    data: [null, null, null, null, null, predicted],
+                    borderColor: '#28a745',
+                    borderDash: [5, 5],
+                    pointRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: false }
+            }
+        }
+    });
+}
+
+function getSubjectName(subject) {
+    const names = {
+        'chinese': '國文',
+        'english': '英文',
+        'math': '數學',
+        'social': '社會',
+        'science': '自然'
+    };
+    return names[subject] || subject;
+}
+
+// 頁面載入時自動分析
+document.addEventListener('DOMContentLoaded', () => {
+    analyzeExams();
+});
+</script>
+{% endblock %}

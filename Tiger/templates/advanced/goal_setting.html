@@ -1,0 +1,269 @@
+{% extends "layout.html" %}
+{% block title %}目標設定 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="advanced-container">
+    <h1>目標設定</h1>
+    <p class="description">設定目標系所，計算需要達到的分數，制定學習計劃</p>
+    
+    <div class="goal-form">
+        <h2>設定目標系所</h2>
+        <form id="setGoalForm">
+            <div class="form-group">
+                <label>系所 *</label>
+                <select id="departmentId" required>
+                    <option value="">請選擇</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>考試年度 *</label>
+                <select id="examYearId" required>
+                    <option value="1">2023年</option>
+                    <option value="2">2024年</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>目標百分位數 *</label>
+                <select id="targetPercentile" required>
+                    <option value="25">25百分位（較低門檻）</option>
+                    <option value="50" selected>50百分位（中位數，推薦）</option>
+                    <option value="75">75百分位（較高門檻）</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn-primary">設定目標</button>
+        </form>
+        
+        <div id="goalResult" class="result-container"></div>
+    </div>
+    
+    <div class="improvement-calculator">
+        <h2>進步計算器</h2>
+        <form id="improvementForm">
+            <div class="form-group">
+                <label>當前分數 *</label>
+                <input type="number" id="currentScore" step="0.1" required>
+            </div>
+            
+            <div class="form-group">
+                <label>目標分數 *</label>
+                <input type="number" id="targetScore" step="0.1" required>
+            </div>
+            
+            <div class="form-group">
+                <label>距離考試天數 *</label>
+                <input type="number" id="daysUntilExam" min="1" required>
+            </div>
+            
+            <button type="submit" class="btn-primary">計算</button>
+        </form>
+        
+        <div id="improvementResult" class="result-container"></div>
+    </div>
+</div>
+
+<style>
+.goal-form, .improvement-calculator {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.goal-result {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 5px;
+    margin-top: 15px;
+}
+
+.target-score {
+    font-size: 32px;
+    font-weight: bold;
+    color: #007bff;
+    text-align: center;
+    margin: 15px 0;
+}
+
+.score-gap {
+    font-size: 24px;
+    text-align: center;
+    margin: 10px 0;
+}
+
+.score-gap.positive {
+    color: #dc3545;
+}
+
+.score-gap.negative {
+    color: #28a745;
+}
+
+.improvement-result {
+    background: #e7f3ff;
+    padding: 15px;
+    border-radius: 5px;
+    margin-top: 15px;
+}
+
+.improvement-result.feasible {
+    background: #d4edda;
+}
+
+.improvement-result.difficult {
+    background: #fff3cd;
+}
+</style>
+
+<script>
+// 載入系所列表
+async function loadDepartments() {
+    try {
+        const response = await fetch('/prediction/api/departments');
+        const data = await response.json();
+        
+        const select = document.getElementById('departmentId');
+        select.innerHTML = '<option value="">請選擇</option>';
+        
+        if (data.success) {
+            data.departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept.id;
+                option.textContent = `${dept.university_name} ${dept.department_name}`;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('載入系所列表失敗:', error);
+    }
+}
+
+// 設定目標
+document.getElementById('setGoalForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const resultDiv = document.getElementById('goalResult');
+    resultDiv.innerHTML = '<p>計算中...</p>';
+    
+    const data = {
+        department_id: parseInt(document.getElementById('departmentId').value),
+        exam_year_id: parseInt(document.getElementById('examYearId').value),
+        target_percentile: parseFloat(document.getElementById('targetPercentile').value)
+    };
+    
+    try {
+        const response = await fetch('/goal/api/set', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayGoalResult(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">設定失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+});
+
+function displayGoalResult(data) {
+    const resultDiv = document.getElementById('goalResult');
+    
+    let html = '<div class="goal-result">';
+    html += `<h3>目標分數</h3>`;
+    html += `<div class="target-score">${data.target_score.toFixed(1)} 分</div>`;
+    
+    if (data.current_score) {
+        const gap = data.score_gap;
+        const gapClass = gap > 0 ? 'positive' : 'negative';
+        html += `<p>您的當前分數：${data.current_score.toFixed(1)} 分</p>`;
+        html += `<div class="score-gap ${gapClass}">`;
+        html += gap > 0 ? `需要進步 ${gap.toFixed(1)} 分` : `已超過目標 ${Math.abs(gap).toFixed(1)} 分`;
+        html += `</div>`;
+    }
+    
+    html += '<h4>錄取分數參考</h4>';
+    html += '<div class="score-info">';
+    html += `<div class="score-item"><label>最低分</label><div class="value">${data.admission_info.min_score.toFixed(1)}</div></div>`;
+    html += `<div class="score-item"><label>25百分位</label><div class="value">${data.admission_info.percentile_25.toFixed(1)}</div></div>`;
+    html += `<div class="score-item highlight"><label>中位數</label><div class="value">${data.admission_info.percentile_50.toFixed(1)}</div></div>`;
+    html += `<div class="score-item"><label>75百分位</label><div class="value">${data.admission_info.percentile_75.toFixed(1)}</div></div>`;
+    html += `<div class="score-item"><label>最高分</label><div class="value">${data.admission_info.max_score.toFixed(1)}</div></div>`;
+    html += '</div>';
+    html += '</div>';
+    
+    resultDiv.innerHTML = html;
+}
+
+// 計算進步
+document.getElementById('improvementForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const resultDiv = document.getElementById('improvementResult');
+    resultDiv.innerHTML = '<p>計算中...</p>';
+    
+    const data = {
+        current_score: parseFloat(document.getElementById('currentScore').value),
+        target_score: parseFloat(document.getElementById('targetScore').value),
+        days_until_exam: parseInt(document.getElementById('daysUntilExam').value)
+    };
+    
+    try {
+        const response = await fetch('/goal/api/calculate_improvement', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayImprovementResult(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">計算失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+});
+
+function displayImprovementResult(data) {
+    const resultDiv = document.getElementById('improvementResult');
+    
+    const resultClass = data.feasible ? 'feasible' : 'difficult';
+    
+    let html = `<div class="improvement-result ${resultClass}">`;
+    html += `<h4>${data.message}</h4>`;
+    
+    if (data.score_gap > 0) {
+        html += `<p>分數差距：${data.score_gap.toFixed(1)} 分</p>`;
+        html += `<p>距離考試：${data.days_until_exam} 天</p>`;
+        html += `<p><strong>每天需要進步：${data.daily_improvement.toFixed(2)} 分</strong></p>`;
+        
+        if (!data.feasible) {
+            html += `<p style="color: #856404;">⚠️ 目標較困難，建議：</p>`;
+            html += '<ul>';
+            html += '<li>調整目標分數</li>';
+            html += '<li>增加準備時間</li>';
+            html += '<li>加強弱科</li>';
+            html += '</ul>';
+        }
+    }
+    
+    html += '</div>';
+    
+    resultDiv.innerHTML = html;
+}
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', () => {
+    loadDepartments();
+});
+</script>
+{% endblock %}

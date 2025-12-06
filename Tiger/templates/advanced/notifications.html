@@ -1,0 +1,198 @@
+{% extends "layout.html" %}
+{% block title %}通知中心 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="advanced-container">
+    <h1>通知中心</h1>
+    
+    <div class="notification-controls">
+        <button class="btn-secondary" onclick="loadNotifications(false)">全部通知</button>
+        <button class="btn-secondary" onclick="loadNotifications(true)">未讀通知</button>
+        <button class="btn-primary" onclick="markAllAsRead()">標記全部已讀</button>
+        <span id="unreadCount" class="badge badge-danger" style="margin-left: 10px;"></span>
+    </div>
+    
+    <div id="notificationsList" class="notifications-container">
+        <p>載入中...</p>
+    </div>
+</div>
+
+<style>
+.notification-controls {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.notification-item {
+    background: white;
+    border-left: 4px solid #007bff;
+    padding: 15px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    transition: all 0.3s;
+}
+
+.notification-item:hover {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.notification-item.read {
+    opacity: 0.6;
+    border-left-color: #6c757d;
+}
+
+.notification-item.unread {
+    background: #f8f9fa;
+    font-weight: bold;
+}
+
+.notification-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    margin-bottom: 10px;
+}
+
+.notification-type {
+    font-size: 12px;
+    color: #666;
+    padding: 2px 8px;
+    background: #e9ecef;
+    border-radius: 3px;
+}
+
+.notification-time {
+    font-size: 12px;
+    color: #999;
+}
+</style>
+
+<script>
+let currentUnreadOnly = false;
+
+async function loadNotifications(unreadOnly = false) {
+    currentUnreadOnly = unreadOnly;
+    const listDiv = document.getElementById('notificationsList');
+    listDiv.innerHTML = '<p>載入中...</p>';
+    
+    try {
+        const response = await fetch(`/notification/api/list?unread_only=${unreadOnly}`);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayNotifications(result.data);
+            updateUnreadCount(result.unread_count);
+        } else {
+            listDiv.innerHTML = `<p class="error">載入失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        listDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayNotifications(notifications) {
+    const listDiv = document.getElementById('notificationsList');
+    
+    if (notifications.length === 0) {
+        listDiv.innerHTML = '<p>尚無通知</p>';
+        return;
+    }
+    
+    let html = '';
+    
+    notifications.forEach(notif => {
+        const date = new Date(notif.created_at);
+        const typeLabels = {
+            'data_update': '資料更新',
+            'exam_reminder': '考試提醒',
+            'system': '系統通知'
+        };
+        
+        html += `
+            <div class="notification-item ${notif.is_read ? 'read' : 'unread'}" onclick="markAsRead(${notif.id})">
+                <div class="notification-header">
+                    <div>
+                        <span class="notification-type">${typeLabels[notif.type] || notif.type}</span>
+                        <h3 style="margin: 5px 0;">${notif.title}</h3>
+                    </div>
+                    <span class="notification-time">${date.toLocaleString('zh-TW')}</span>
+                </div>
+                <p>${notif.message}</p>
+            </div>
+        `;
+    });
+    
+    listDiv.innerHTML = html;
+}
+
+async function markAsRead(notificationId) {
+    try {
+        const response = await fetch(`/notification/api/read/${notificationId}`, {
+            method: 'POST'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            loadNotifications(currentUnreadOnly);
+        }
+    } catch (error) {
+        console.error('標記已讀失敗:', error);
+    }
+}
+
+async function markAllAsRead() {
+    if (!confirm('確定要標記所有通知為已讀嗎？')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch('/notification/api/read_all', {
+            method: 'POST'
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            loadNotifications(currentUnreadOnly);
+        }
+    } catch (error) {
+        alert('操作失敗: ' + error.message);
+    }
+}
+
+function updateUnreadCount(count) {
+    const countSpan = document.getElementById('unreadCount');
+    if (count > 0) {
+        countSpan.textContent = `${count} 未讀`;
+        countSpan.style.display = 'inline-block';
+    } else {
+        countSpan.style.display = 'none';
+    }
+}
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', () => {
+    loadNotifications(false);
+    
+    // 定期更新未讀數量
+    setInterval(async () => {
+        try {
+            const response = await fetch('/notification/api/unread_count');
+            const result = await response.json();
+            if (result.success) {
+                updateUnreadCount(result.count);
+            }
+        } catch (error) {
+            console.error('更新未讀數量失敗:', error);
+        }
+    }, 30000);  // 每30秒更新一次
+});
+</script>
+{% endblock %}
