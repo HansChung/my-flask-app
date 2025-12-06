@@ -966,6 +966,14 @@ def create_app():
             app.logger.error(f"Error in generate_reading_comprehension: {str(e)}")
             return jsonify({'error': str(e)}), 500, {'Content-Type': 'application/json; charset=utf-8'}
 
+    # 註冊落點預測系統的 Blueprint
+    try:
+        from prediction_routes import prediction_bp
+        app.register_blueprint(prediction_bp)
+        app.logger.info("落點預測系統路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入落點預測系統路由: {str(e)}")
+
     return app
 
 # 創建應用實例
