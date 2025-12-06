@@ -1,6 +1,13 @@
 """
 落點預測引擎
 提供分數轉換、落點預測等核心功能
+
+目前使用的方法：
+1. 規則基礎預測（basic_prediction）- 基於分數區間
+2. 統計方法預測（calculate_probability）- 使用正態分布
+3. 簡單線性回歸（convert_by_linear_regression）- 用於分數轉換
+
+注意：此檔案使用統計方法，如需機器學習方法，請參考 ml_prediction_engine.py
 """
 import numpy as np
 import pandas as pd
