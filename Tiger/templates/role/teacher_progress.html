@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+{% block title %}進度監控 - 老師功能{% endblock %}
+
+{% block content %}
+<div class="role-dashboard">
+    <h1>學生進度監控</h1>
+    
+    <div class="student-selector">
+        <label>選擇學生：</label>
+        <select id="studentSelect" onchange="loadStudentProgress()">
+            <option value="">請選擇學生</option>
+        </select>
+    </div>
+    
+    <div id="progressResult" class="result-container">
+        <p>請選擇學生查看進度</p>
+    </div>
+</div>
+
+<script>
+// 載入學生列表
+async function loadStudents() {
+    try {
+        const response = await fetch('/teacher/api/students');
+        const result = await response.json();
+        
+        const select = document.getElementById('studentSelect');
+        select.innerHTML = '<option value="">請選擇學生</option>';
+        
+        if (result.success) {
+            result.students.forEach(student => {
+                const option = document.createElement('option');
+                option.value = student.id;
+                option.textContent = `${student.real_name || student.username}${student.student_id ? ' (' + student.student_id + ')' : ''}`;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('載入學生列表失敗:', error);
+    }
+}
+
+async function loadStudentProgress() {
+    const studentId = document.getElementById('studentSelect').value;
+    
+    if (!studentId) {
+        return;
+    }
+    
+    const resultDiv = document.getElementById('progressResult');
+    resultDiv.innerHTML = '<p>載入中...</p>';
+    
+    try {
+        const response = await fetch(`/teacher/api/student/${studentId}/progress`);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayProgress(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">載入失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayProgress(data) {
+    const resultDiv = document.getElementById('progressResult');
+    
+    let html = `
+        <div class="progress-summary">
+            <h3>進步統計</h3>
+            <p>首次分數：${data.first_score.toFixed(1)}</p>
+            <p>最新分數：${data.last_score.toFixed(1)}</p>
+            <p>進步分數：${data.improvement > 0 ? '+' : ''}${data.improvement.toFixed(1)}</p>
+            <p>進步幅度：${data.improvement_rate.toFixed(1)}%</p>
+            <p>趨勢：${data.trend}</p>
+        </div>
+        
+        <h3>考試記錄</h3>
+        <table class="data-table">
+            <thead>
+                <tr><th>考試名稱</th><th>日期</th><th>總分</th></tr>
+            </thead>
+            <tbody>
+    `;
+    
+    data.exams.forEach(exam => {
+        html += `<tr>
+            <td>${exam.exam_name}</td>
+            <td>${exam.exam_date || '-'}</td>
+            <td>${exam.total_score.toFixed(1)}</td>
+        </tr>`;
+    });
+    
+    html += '</tbody></table>';
+    
+    resultDiv.innerHTML = html;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadStudents();
+});
+</script>
+{% endblock %}

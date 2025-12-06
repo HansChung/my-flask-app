@@ -14,6 +14,29 @@
         <a href="{{ url_for('scraper.scraper_index') }}" class="nav-link">資料爬取</a>
         <a href="{{ url_for('validator.validator_index') }}" class="nav-link">資料驗證</a>
         <a href="{{ url_for('backup.backup_index') }}" class="nav-link">資料備份</a>
+        <a href="{{ url_for('admin.user_management') }}" class="nav-link">使用者管理</a>
+    </div>
+    
+    <div class="quick-actions">
+        <h2>快速操作</h2>
+        <div class="action-buttons">
+            <a href="{{ url_for('admin.manage_departments') }}" class="action-btn">
+                <span class="btn-icon">➕</span>
+                <span>新增系所</span>
+            </a>
+            <a href="{{ url_for('admin.manage_scores') }}" class="action-btn">
+                <span class="btn-icon">📊</span>
+                <span>新增錄取分數</span>
+            </a>
+            <a href="{{ url_for('admin.import_data') }}" class="action-btn">
+                <span class="btn-icon">📥</span>
+                <span>匯入資料</span>
+            </a>
+            <a href="{{ url_for('admin.user_management') }}" class="action-btn">
+                <span class="btn-icon">👥</span>
+                <span>管理使用者</span>
+            </a>
+        </div>
     </div>
 
     <div class="stats-grid">

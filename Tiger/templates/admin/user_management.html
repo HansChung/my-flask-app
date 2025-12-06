@@ -1,0 +1,142 @@
+{% extends "layout.html" %}
+{% block title %}使用者管理 - 管理介面{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>使用者管理</h1>
+
+    <div class="admin-nav">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-link">總覽</a>
+        <a href="{{ url_for('admin.manage_departments') }}" class="nav-link">系所管理</a>
+        <a href="{{ url_for('admin.manage_scores') }}" class="nav-link">錄取分數管理</a>
+        <a href="{{ url_for('admin.manage_exam_years') }}" class="nav-link">考試年度管理</a>
+        <a href="{{ url_for('admin.import_data') }}" class="nav-link">資料匯入</a>
+        <a href="{{ url_for('scraper.scraper_index') }}" class="nav-link">資料爬取</a>
+        <a href="{{ url_for('validator.validator_index') }}" class="nav-link">資料驗證</a>
+        <a href="{{ url_for('backup.backup_index') }}" class="nav-link">資料備份</a>
+        <a href="{{ url_for('admin.user_management') }}" class="nav-link active">使用者管理</a>
+    </div>
+
+    <div class="user-controls">
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="搜尋使用者（姓名、帳號、Email）" onkeyup="searchUsers()">
+            <select id="roleFilter" onchange="searchUsers()">
+                <option value="">全部角色</option>
+                <option value="student">學生</option>
+                <option value="teacher">老師</option>
+                <option value="parent">家長</option>
+                <option value="admin">管理者</option>
+            </select>
+            <button class="btn-primary" onclick="searchUsers()">搜尋</button>
+        </div>
+    </div>
+
+    <div id="usersList" class="table-container">
+        <p>載入中...</p>
+    </div>
+</div>
+
+<script>
+async function searchUsers() {
+    const search = document.getElementById('searchInput').value;
+    const role = document.getElementById('roleFilter').value;
+    
+    const listDiv = document.getElementById('usersList');
+    listDiv.innerHTML = '<p>載入中...</p>';
+    
+    try {
+        let url = '/admin/api/users?';
+        if (search) url += 'search=' + encodeURIComponent(search) + '&';
+        if (role) url += 'role=' + encodeURIComponent(role);
+        
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayUsers(result.users);
+        } else {
+            listDiv.innerHTML = `<p class="error">載入失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        listDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayUsers(users) {
+    const listDiv = document.getElementById('usersList');
+    
+    let html = '<table class="data-table"><thead><tr>';
+    html += '<th>帳號</th><th>姓名</th><th>Email</th><th>角色</th><th>學號</th><th>操作</th>';
+    html += '</tr></thead><tbody>';
+    
+    users.forEach(user => {
+        const roleNames = {
+            'student': '學生',
+            'teacher': '老師',
+            'parent': '家長',
+            'admin': '管理者'
+        };
+        
+        html += `<tr>
+            <td>${user.username}</td>
+            <td>${user.real_name || '-'}</td>
+            <td>${user.email}</td>
+            <td>${roleNames[user.role] || user.role}</td>
+            <td>${user.student_id || '-'}</td>
+            <td>
+                <button class="btn-sm btn-edit" onclick="editUserRole(${user.id})">編輯角色</button>
+                ${user.role === 'parent' ? `<button class="btn-sm btn-link" onclick="linkParent(${user.id})">連結學生</button>` : ''}
+            </td>
+        </tr>`;
+    });
+    
+    html += '</tbody></table>';
+    listDiv.innerHTML = html;
+}
+
+function editUserRole(userId) {
+    // 簡化處理，實際應該有模態框
+    const newRole = prompt('請輸入新角色（student/teacher/parent/admin）:');
+    if (!newRole) return;
+    
+    fetch('/role/api/update_role', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, role: newRole })
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            alert('角色更新成功');
+            searchUsers();
+        } else {
+            alert('更新失敗: ' + result.error);
+        }
+    });
+}
+
+function linkParent(parentId) {
+    const studentId = prompt('請輸入學生ID:');
+    if (!studentId) return;
+    
+    fetch('/role/api/link_parent', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ parent_id: parentId, student_id: parseInt(studentId) })
+    })
+    .then(r => r.json())
+    .then(result => {
+        if (result.success) {
+            alert('連結成功');
+            searchUsers();
+        } else {
+            alert('連結失敗: ' + result.error);
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    searchUsers();
+});
+</script>
+{% endblock %}

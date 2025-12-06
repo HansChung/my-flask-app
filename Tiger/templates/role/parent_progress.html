@@ -1,0 +1,128 @@
+{% extends "layout.html" %}
+{% block title %}學習進度 - 家長功能{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="role-dashboard">
+    <h1>孩子的學習進度</h1>
+    
+    <div id="progressResult" class="result-container">
+        <p>載入中...</p>
+    </div>
+</div>
+
+<script>
+async function loadProgress() {
+    const resultDiv = document.getElementById('progressResult');
+    
+    try {
+        const response = await fetch('/parent/api/progress');
+        const result = await response.json();
+        
+        if (result.success) {
+            displayProgress(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">載入失敗: ${error.message}</p>`;
+    }
+}
+
+function displayProgress(data) {
+    const resultDiv = document.getElementById('progressResult');
+    
+    let html = `
+        <div class="progress-summary">
+            <h2>進步統計</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>${data.first_score.toFixed(1)}</h3>
+                    <p>首次分數</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${data.last_score.toFixed(1)}</h3>
+                    <p>最新分數</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${data.improvement > 0 ? '+' : ''}${data.improvement.toFixed(1)}</h3>
+                    <p>進步分數</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${data.trend}</h3>
+                    <p>趨勢</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="progressChart"></canvas>
+        </div>
+    `;
+    
+    resultDiv.innerHTML = html;
+    
+    // 繪製圖表
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    const labels = data.exams.map(e => e.exam_name);
+    const scores = data.exams.map(e => e.total_score);
+    
+    new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '總分',
+                data: scores,
+                borderColor: '#007bff',
+                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: false }
+            }
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadProgress();
+});
+</script>
+
+<style>
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.stat-card {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.stat-card h3 {
+    margin: 0;
+    font-size: 24px;
+    color: #007bff;
+}
+
+.chart-container {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-top: 20px;
+}
+</style>
+{% endblock %}

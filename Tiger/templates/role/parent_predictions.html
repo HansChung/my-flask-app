@@ -1,0 +1,91 @@
+{% extends "layout.html" %}
+{% block title %}落點預測 - 家長功能{% endblock %}
+
+{% block content %}
+<div class="role-dashboard">
+    <h1>孩子的落點預測</h1>
+    
+    <div id="predictionsResult" class="result-container">
+        <p>載入中...</p>
+    </div>
+</div>
+
+<script>
+async function loadPredictions() {
+    const resultDiv = document.getElementById('predictionsResult');
+    
+    try {
+        const response = await fetch('/parent/api/predictions');
+        const result = await response.json();
+        
+        if (result.success) {
+            displayPredictions(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">載入失敗: ${error.message}</p>`;
+    }
+}
+
+function displayPredictions(predictions) {
+    const resultDiv = document.getElementById('predictionsResult');
+    
+    if (predictions.length === 0) {
+        resultDiv.innerHTML = '<p>尚無預測記錄</p>';
+        return;
+    }
+    
+    let html = `<h2>共 ${predictions.length} 筆預測記錄</h2>`;
+    
+    predictions.forEach(pred => {
+        const probabilityPercent = (pred.probability * 100).toFixed(1);
+        const predTypeClass = {
+            '安全': 'badge-success',
+            '穩妥': 'badge-info',
+            '衝刺': 'badge-warning',
+            '困難': 'badge-danger'
+        }[pred.prediction_type] || '';
+        
+        html += `
+            <div class="prediction-card">
+                <h3>${pred.department_name}</h3>
+                <p>
+                    <span class="badge ${predTypeClass}">${pred.prediction_type}</span>
+                    <span>錄取機率：${probabilityPercent}%</span>
+                </p>
+                <p><small>${new Date(pred.created_at).toLocaleString('zh-TW')}</small></p>
+            </div>
+        `;
+    });
+    
+    resultDiv.innerHTML = html;
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    loadPredictions();
+});
+</script>
+
+<style>
+.prediction-card {
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 15px;
+    margin-bottom: 10px;
+}
+
+.badge {
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin-right: 10px;
+}
+
+.badge-success { background: #28a745; color: white; }
+.badge-info { background: #17a2b8; color: white; }
+.badge-warning { background: #ffc107; color: black; }
+.badge-danger { background: #dc3545; color: white; }
+</style>
+{% endblock %}

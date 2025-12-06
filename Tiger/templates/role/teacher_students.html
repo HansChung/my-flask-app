@@ -1,0 +1,116 @@
+{% extends "layout.html" %}
+{% block title %}學生管理 - 老師功能{% endblock %}
+
+{% block content %}
+<div class="role-dashboard">
+    <h1>學生管理</h1>
+    
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="搜尋學生（姓名、帳號、學號）" onkeyup="searchStudents()">
+        <button class="btn-primary" onclick="searchStudents()">搜尋</button>
+    </div>
+    
+    <div id="studentsList" class="students-container">
+        <p>載入中...</p>
+    </div>
+</div>
+
+<style>
+.search-bar {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
+}
+
+.search-bar input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.students-container {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+}
+
+.student-card {
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    padding: 15px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.student-info h3 {
+    margin: 0 0 5px 0;
+}
+
+.student-info p {
+    margin: 5px 0;
+    color: #666;
+    font-size: 14px;
+}
+</style>
+
+<script>
+async function searchStudents(search = '') {
+    const listDiv = document.getElementById('studentsList');
+    listDiv.innerHTML = '<p>載入中...</p>';
+    
+    try {
+        const url = `/teacher/api/students${search ? '?search=' + encodeURIComponent(search) : ''}`;
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayStudents(result.students);
+        } else {
+            listDiv.innerHTML = `<p class="error">載入失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        listDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayStudents(students) {
+    const listDiv = document.getElementById('studentsList');
+    
+    if (students.length === 0) {
+        listDiv.innerHTML = '<p>沒有找到學生</p>';
+        return;
+    }
+    
+    let html = '';
+    
+    students.forEach(student => {
+        html += `
+            <div class="student-card">
+                <div class="student-info">
+                    <h3>${student.real_name || student.username}</h3>
+                    <p>帳號：${student.username}</p>
+                    ${student.student_id ? `<p>學號：${student.student_id}</p>` : ''}
+                    ${student.latest_exam_score ? `<p>最新成績：${student.latest_exam_score.toFixed(1)} 分</p>` : '<p>尚無成績記錄</p>'}
+                </div>
+                <div>
+                    <a href="/teacher/progress?student_id=${student.id}" class="btn-sm btn-primary">查看進度</a>
+                </div>
+            </div>
+        `;
+    });
+    
+    listDiv.innerHTML = html;
+}
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', () => {
+    searchStudents();
+});
+</script>
+{% endblock %}

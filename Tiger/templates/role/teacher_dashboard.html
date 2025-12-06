@@ -1,0 +1,132 @@
+{% extends "layout.html" %}
+{% block title %}老師儀表板 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="role-dashboard">
+    <div class="welcome-section">
+        <h1>歡迎，{{ current_user.real_name or current_user.username }} 老師！</h1>
+        <p class="role-badge teacher">老師</p>
+    </div>
+    
+    <div class="quick-stats">
+        <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div class="stat-content">
+                <h3>{{ stats.total_students }}</h3>
+                <p>學生總數</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">📝</div>
+            <div class="stat-content">
+                <h3>{{ stats.total_exams }}</h3>
+                <p>模擬考記錄</p>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">🎯</div>
+            <div class="stat-content">
+                <h3>{{ stats.total_predictions }}</h3>
+                <p>預測記錄</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="teacher-features">
+        <h2>老師專屬功能</h2>
+        <div class="feature-grid">
+            <a href="{{ url_for('role.student_management') }}" class="feature-card">
+                <div class="feature-icon">👨‍🎓</div>
+                <h3>學生管理</h3>
+                <p>查看和管理學生資料</p>
+            </a>
+            
+            <a href="{{ url_for('role.class_statistics') }}" class="feature-card">
+                <div class="feature-icon">📊</div>
+                <h3>班級統計</h3>
+                <p>查看整體表現統計</p>
+            </a>
+            
+            <a href="{{ url_for('role.progress_monitoring') }}" class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3>進度監控</h3>
+                <p>追蹤學生學習進度</p>
+            </a>
+            
+            <a href="{{ url_for('role.generate_report') }}" class="feature-card">
+                <div class="feature-icon">📄</div>
+                <h3>生成報告</h3>
+                <p>產生班級分析報告</p>
+            </a>
+        </div>
+    </div>
+    
+    <div class="common-features">
+        <h2>其他功能</h2>
+        <div class="action-grid">
+            <a href="{{ url_for('prediction.prediction_index') }}" class="action-card">
+                <div class="action-icon">🎯</div>
+                <h3>落點預測</h3>
+            </a>
+            
+            <a href="{{ url_for('advanced.compare_departments') }}" class="action-card">
+                <div class="action-icon">⚖️</div>
+                <h3>校系比較</h3>
+            </a>
+            
+            <a href="{{ url_for('admin.admin_dashboard') }}" class="action-card">
+                <div class="action-icon">⚙️</div>
+                <h3>資料管理</h3>
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+.role-badge.teacher {
+    background: rgba(255,255,255,0.2);
+}
+
+.feature-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.feature-card {
+    background: white;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    padding: 25px;
+    text-align: center;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s;
+}
+
+.feature-card:hover {
+    border-color: #28a745;
+    transform: translateY(-3px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.feature-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+}
+
+.feature-card h3 {
+    margin: 10px 0;
+    color: #333;
+}
+
+.feature-card p {
+    color: #666;
+    font-size: 14px;
+    margin: 0;
+}
+</style>
+{% endblock %}

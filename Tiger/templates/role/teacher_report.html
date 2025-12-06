@@ -1,0 +1,95 @@
+{% extends "layout.html" %}
+{% block title %}生成報告 - 老師功能{% endblock %}
+
+{% block content %}
+<div class="role-dashboard">
+    <h1>生成班級報告</h1>
+    
+    <div class="report-form">
+        <form id="generateReportForm">
+            <div class="form-group">
+                <label>考試類型</label>
+                <select id="examType" required>
+                    <option value="學測">學測</option>
+                    <option value="統測">統測</option>
+                </select>
+            </div>
+            
+            <button type="submit" class="btn-primary">生成報告</button>
+        </form>
+        
+        <div id="reportResult" class="result-container"></div>
+    </div>
+</div>
+
+<script>
+document.getElementById('generateReportForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const resultDiv = document.getElementById('reportResult');
+    resultDiv.innerHTML = '<p>生成中...</p>';
+    
+    const examType = document.getElementById('examType').value;
+    
+    try {
+        const response = await fetch('/teacher/api/generate_class_report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ exam_type: examType })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displayReport(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">生成失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+});
+
+function displayReport(data) {
+    const resultDiv = document.getElementById('reportResult');
+    
+    let html = `
+        <h2>班級報告（${data.exam_type}）</h2>
+        <p>學生總數：${data.total_students}</p>
+        <p>有成績記錄：${data.students.length}</p>
+        
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>姓名</th>
+                    <th>學號</th>
+                    <th>考試名稱</th>
+                    <th>日期</th>
+                    <th>總分</th>
+                    <th>國文</th>
+                    <th>英文</th>
+                    <th>數學</th>
+                </tr>
+            </thead>
+            <tbody>
+    `;
+    
+    data.students.forEach(student => {
+        html += `<tr>
+            <td>${student.name}</td>
+            <td>${student.student_id || '-'}</td>
+            <td>${student.exam_name}</td>
+            <td>${student.exam_date || '-'}</td>
+            <td><strong>${student.total_score.toFixed(1)}</strong></td>
+            <td>${student.chinese_score?.toFixed(1) || '-'}</td>
+            <td>${student.english_score?.toFixed(1) || '-'}</td>
+            <td>${student.math_score?.toFixed(1) || '-'}</td>
+        </tr>`;
+    });
+    
+    html += '</tbody></table>';
+    
+    resultDiv.innerHTML = html;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,189 @@
+{% extends "layout.html" %}
+{% block title %}班級統計 - 老師功能{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="role-dashboard">
+    <h1>班級統計</h1>
+    
+    <div class="stats-controls">
+        <select id="examType" onchange="loadStatistics()">
+            <option value="">全部考試類型</option>
+            <option value="學測">學測</option>
+            <option value="統測">統測</option>
+        </select>
+        <button class="btn-primary" onclick="loadStatistics()">重新載入</button>
+    </div>
+    
+    <div id="statisticsResult" class="result-container">
+        <p>載入中...</p>
+    </div>
+</div>
+
+<style>
+.stats-controls {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+}
+</style>
+
+<script>
+async function loadStatistics() {
+    const examType = document.getElementById('examType').value;
+    const url = examType ? `/teacher/api/statistics?exam_type=${examType}` : '/teacher/api/statistics';
+    
+    const resultDiv = document.getElementById('statisticsResult');
+    resultDiv.innerHTML = '<p>載入中...</p>';
+    
+    try {
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayStatistics(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">載入失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+function displayStatistics(data) {
+    const resultDiv = document.getElementById('statisticsResult');
+    
+    let html = `
+        <div class="stats-summary">
+            <h2>整體統計</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>${data.total_students}</h3>
+                    <p>學生總數</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${data.students_with_scores}</h3>
+                    <p>有成績記錄</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${data.overall.mean.toFixed(1)}</h3>
+                    <p>平均分數</p>
+                </div>
+                <div class="stat-card">
+                    <h3>${data.overall.median.toFixed(1)}</h3>
+                    <p>中位數</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="statisticsChart"></canvas>
+        </div>
+        
+        <div class="subject-stats">
+            <h2>各科統計</h2>
+            <div class="subjects-grid">
+    `;
+    
+    for (const [key, subject] of Object.entries(data.subjects)) {
+        html += `
+            <div class="subject-card">
+                <h4>${subject.name}</h4>
+                <p>平均：${subject.mean.toFixed(1)}</p>
+                <p>中位數：${subject.median.toFixed(1)}</p>
+                <p>標準差：${subject.std.toFixed(1)}</p>
+            </div>
+        `;
+    }
+    
+    html += '</div></div>';
+    
+    resultDiv.innerHTML = html;
+    
+    // 繪製圖表
+    drawStatisticsChart(data);
+}
+
+function drawStatisticsChart(data) {
+    const ctx = document.getElementById('statisticsChart').getContext('2d');
+    
+    const labels = Object.values(data.subjects).map(s => s.name);
+    const means = Object.values(data.subjects).map(s => s.mean);
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '平均分數',
+                data: means,
+                backgroundColor: 'rgba(54, 162, 235, 0.5)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+// 頁面載入時自動載入
+document.addEventListener('DOMContentLoaded', () => {
+    loadStatistics();
+});
+</script>
+
+<style>
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.stat-card {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.stat-card h3 {
+    margin: 0;
+    font-size: 24px;
+    color: #007bff;
+}
+
+.chart-container {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-top: 20px;
+}
+
+.subjects-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-top: 15px;
+}
+
+.subject-card {
+    background: white;
+    border: 1px solid #ddd;
+    padding: 15px;
+    border-radius: 5px;
+}
+</style>
+{% endblock %}

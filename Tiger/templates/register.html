@@ -9,10 +9,29 @@
         <label for="username">用戶名：</label>
         <input type="text" id="username" name="username" required>
     </div>
-    <div class="form-group">
-        <label for="email">電子郵件：</label>
-        <input type="email" id="email" name="email" required>
-    </div>
+            <div class="form-group">
+                <label for="email">電子郵件：</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="role">角色：</label>
+                <select id="role" name="role" required>
+                    <option value="student" selected>學生</option>
+                    <option value="teacher">老師</option>
+                    <option value="parent">家長</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="real_name">真實姓名（可選）：</label>
+                <input type="text" id="real_name" name="real_name">
+            </div>
+            
+            <div class="form-group" id="studentIdGroup">
+                <label for="student_id">學號（學生專用）：</label>
+                <input type="text" id="student_id" name="student_id">
+            </div>
     <div class="form-group">
         <label for="password">密碼：</label>
         <input type="password" id="password" name="password" required>
@@ -24,4 +43,25 @@
     <button type="submit">註冊</button>
 </form>
 <p>已有帳號？<a href="{{ url_for('login') }}">立即登入</a></p>
+
+<script>
+// 根據角色顯示/隱藏學號欄位
+document.getElementById('role').addEventListener('change', function() {
+    const studentIdGroup = document.getElementById('studentIdGroup');
+    if (this.value === 'student') {
+        studentIdGroup.style.display = 'block';
+    } else {
+        studentIdGroup.style.display = 'none';
+    }
+});
+
+// 初始化時檢查
+document.addEventListener('DOMContentLoaded', function() {
+    const roleSelect = document.getElementById('role');
+    const studentIdGroup = document.getElementById('studentIdGroup');
+    if (roleSelect.value !== 'student') {
+        studentIdGroup.style.display = 'none';
+    }
+});
+</script>
 {% endblock %}

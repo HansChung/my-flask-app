@@ -94,6 +94,9 @@ def create_app():
             email = request.form['email']
             password = request.form['password']
             confirm_password = request.form['confirm_password']
+            role = request.form.get('role', 'student')
+            real_name = request.form.get('real_name', '')
+            student_id = request.form.get('student_id', '')
 
             if password != confirm_password:
                 flash('密碼不匹配')
@@ -109,7 +112,13 @@ def create_app():
                 flash('電子郵件已被使用')
                 return redirect(url_for('register'))
 
-            user = User(username=username, email=email)
+            user = User(
+                username=username, 
+                email=email,
+                role=role,
+                real_name=real_name if real_name else None,
+                student_id=student_id if student_id and role == 'student' else None
+            )
             user.set_password(password)
             
             db.session.add(user)
@@ -148,7 +157,15 @@ def create_app():
     @app.route('/dashboard')
     @login_required
     def dashboard():
-        return render_template('dashboard.html')
+        # 根據角色導向專屬儀表板
+        if current_user.is_admin():
+            return redirect(url_for('admin.admin_dashboard'))
+        elif current_user.is_teacher():
+            return redirect(url_for('role.teacher_dashboard'))
+        elif current_user.is_parent():
+            return redirect(url_for('role.parent_dashboard'))
+        else:
+            return redirect(url_for('role.student_dashboard'))
 
     @app.route('/generate_questions', methods=['POST'])
     @login_required
@@ -1077,6 +1094,30 @@ def create_app():
         app.logger.info("目標設定功能路由已註冊")
     except ImportError as e:
         app.logger.warning(f"無法載入目標設定功能路由: {str(e)}")
+
+    # 註冊角色系統的 Blueprint
+    try:
+        from role_routes import role_bp
+        app.register_blueprint(role_bp)
+        app.logger.info("角色系統路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入角色系統路由: {str(e)}")
+
+    # 註冊老師功能的 Blueprint
+    try:
+        from teacher_routes import teacher_bp
+        app.register_blueprint(teacher_bp)
+        app.logger.info("老師功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入老師功能路由: {str(e)}")
+
+    # 註冊家長功能的 Blueprint
+    try:
+        from parent_routes import parent_bp
+        app.register_blueprint(parent_bp)
+        app.logger.info("家長功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入家長功能路由: {str(e)}")
 
     return app
 

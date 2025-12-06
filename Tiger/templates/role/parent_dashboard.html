@@ -1,0 +1,96 @@
+{% extends "layout.html" %}
+{% block title %}家長儀表板 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="role-dashboard">
+    <div class="welcome-section">
+        <h1>歡迎，{{ current_user.real_name or current_user.username }}！</h1>
+        <p class="role-badge parent">家長</p>
+    </div>
+    
+    {% if stats.student.name %}
+    <div class="student-info">
+        <h2>學生資訊</h2>
+        <div class="info-card">
+            <p><strong>姓名：</strong>{{ stats.student.name }}</p>
+            <p><strong>帳號：</strong>{{ stats.student.username }}</p>
+        </div>
+    </div>
+    
+    {% if stats.latest_exam.score %}
+    <div class="quick-stats">
+        <div class="stat-card">
+            <div class="stat-icon">📊</div>
+            <div class="stat-content">
+                <h3>{{ "%.1f"|format(stats.latest_exam.score) }}</h3>
+                <p>最新模擬考分數</p>
+                <small>{{ stats.latest_exam.name }}</small>
+            </div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div class="stat-content">
+                <h3>{{ stats.latest_exam.date }}</h3>
+                <p>考試日期</p>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <div class="parent-features">
+        <h2>家長專屬功能</h2>
+        <div class="feature-grid">
+            <a href="{{ url_for('role.view_student_progress') }}" class="feature-card">
+                <div class="feature-icon">📈</div>
+                <h3>學習進度</h3>
+                <p>查看孩子的學習進步情況</p>
+            </a>
+            
+            <a href="{{ url_for('role.view_student_predictions') }}" class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <h3>落點預測</h3>
+                <p>查看孩子的落點分析結果</p>
+            </a>
+            
+            <a href="{{ url_for('role.view_student_goals') }}" class="feature-card">
+                <div class="feature-icon">🎯</div>
+                <h3>目標設定</h3>
+                <p>查看孩子的目標系所</p>
+            </a>
+            
+            <a href="{{ url_for('role.communication') }}" class="feature-card">
+                <div class="feature-icon">💬</div>
+                <h3>與老師溝通</h3>
+                <p>聯繫老師了解情況</p>
+            </a>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h2>尚未連結學生帳號</h2>
+        <p>請聯繫管理員將您的帳號與學生帳號連結</p>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.role-badge.parent {
+    background: rgba(255,255,255,0.2);
+}
+
+.student-info {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+.info-card {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    margin-top: 10px;
+}
+</style>
+{% endblock %}

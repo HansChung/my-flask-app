@@ -417,6 +417,70 @@ def import_data():
     return render_template('admin/import.html')
 
 
+@admin_bp.route('/user_management')
+@login_required
+def user_management():
+    """使用者管理頁面"""
+    if not check_admin():
+        flash('您沒有權限訪問管理介面', 'error')
+        return redirect(url_for('dashboard'))
+    
+    return render_template('admin/user_management.html')
+
+
+@admin_bp.route('/api/users', methods=['GET'])
+@login_required
+def get_users():
+    """取得使用者列表"""
+    if not check_admin():
+        return jsonify({'error': '無權限'}), 403
+    
+    try:
+        page = request.args.get('page', 1, type=int)
+        per_page = request.args.get('per_page', 50, type=int)
+        search = request.args.get('search', '')
+        role = request.args.get('role', '')
+        
+        query = User.query
+        
+        if search:
+            query = query.filter(
+                (User.username.contains(search)) |
+                (User.real_name.contains(search)) |
+                (User.email.contains(search)) |
+                (User.student_id.contains(search))
+            )
+        
+        if role:
+            query = query.filter_by(role=role)
+        
+        users = query.paginate(page=page, per_page=per_page, error_out=False)
+        
+        results = []
+        for user in users.items:
+            results.append({
+                'id': user.id,
+                'username': user.username,
+                'real_name': user.real_name,
+                'email': user.email,
+                'role': user.role,
+                'student_id': user.student_id,
+                'parent_of_student_id': user.parent_of_student_id
+            })
+        
+        return jsonify({
+            'success': True,
+            'users': results,
+            'total': users.total,
+            'page': page,
+            'pages': users.pages
+        }), 200
+        
+    except Exception as e:
+        logger.error(f"取得使用者列表失敗: {str(e)}")
+        return jsonify({'error': str(e)}), 500
+
+
 @admin_bp.route('/api/stats')
 @login_required
 def get_stats():
