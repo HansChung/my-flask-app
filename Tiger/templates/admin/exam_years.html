@@ -1,0 +1,122 @@
+{% extends "layout.html" %}
+{% block title %}考試年度管理 - 管理介面{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="page-header">
+        <h1>考試年度管理</h1>
+        <button class="btn-primary" onclick="showAddModal()">➕ 新增考試年度</button>
+    </div>
+
+    <div class="admin-nav">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-link">總覽</a>
+        <a href="{{ url_for('admin.manage_departments') }}" class="nav-link">系所管理</a>
+        <a href="{{ url_for('admin.manage_scores') }}" class="nav-link">錄取分數管理</a>
+        <a href="{{ url_for('admin.manage_exam_years') }}" class="nav-link active">考試年度管理</a>
+        <a href="{{ url_for('admin.import_data') }}" class="nav-link">資料匯入</a>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>年度</th>
+                    <th>考試類型</th>
+                    <th>總考生數</th>
+                    <th>建立時間</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for year in exam_years %}
+                <tr>
+                    <td><strong>{{ year.year }}年</strong></td>
+                    <td>{{ year.exam_type }}</td>
+                    <td>{{ year.total_students or '-' }}</td>
+                    <td>{{ year.created_at.strftime('%Y-%m-%d %H:%M') if year.created_at else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 新增模態框 -->
+<div id="yearModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>新增考試年度</h2>
+            <span class="close" onclick="closeModal()">&times;</span>
+        </div>
+        <form id="yearForm">
+            <div class="form-group">
+                <label>年度 *</label>
+                <input type="number" id="year" min="2000" max="2100" required>
+            </div>
+            <div class="form-group">
+                <label>考試類型 *</label>
+                <select id="examType" required>
+                    <option value="">請選擇</option>
+                    <option value="學測">學測</option>
+                    <option value="統測">統測</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>總考生數</label>
+                <input type="number" id="totalStudents" min="0">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal()">取消</button>
+                <button type="submit" class="btn-primary">儲存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function showAddModal() {
+    document.getElementById('yearForm').reset();
+    document.getElementById('year').value = new Date().getFullYear();
+    document.getElementById('yearModal').style.display = 'block';
+}
+
+function closeModal() {
+    document.getElementById('yearModal').style.display = 'none';
+}
+
+document.getElementById('yearForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const data = {
+        year: parseInt(document.getElementById('year').value),
+        exam_type: document.getElementById('examType').value,
+        total_students: parseInt(document.getElementById('totalStudents').value) || 0
+    };
+    
+    try {
+        const response = await fetch('/admin/exam_years/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            closeModal();
+            location.reload();
+        } else {
+            alert('操作失敗：' + (result.error || '未知錯誤'));
+        }
+    } catch (error) {
+        alert('發生錯誤：' + error.message);
+    }
+});
+
+window.onclick = function(event) {
+    const modal = document.getElementById('yearModal');
+    if (event.target == modal) {
+        closeModal();
+    }
+}
+</script>
+{% endblock %}

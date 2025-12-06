@@ -1,0 +1,243 @@
+{% extends "layout.html" %}
+{% block title %}錄取分數管理 - 管理介面{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="page-header">
+        <h1>錄取分數管理</h1>
+        <button class="btn-primary" onclick="showAddModal()">➕ 新增錄取分數</button>
+    </div>
+
+    <div class="admin-nav">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-link">總覽</a>
+        <a href="{{ url_for('admin.manage_departments') }}" class="nav-link">系所管理</a>
+        <a href="{{ url_for('admin.manage_scores') }}" class="nav-link active">錄取分數管理</a>
+        <a href="{{ url_for('admin.manage_exam_years') }}" class="nav-link">考試年度管理</a>
+        <a href="{{ url_for('admin.import_data') }}" class="nav-link">資料匯入</a>
+    </div>
+
+    <div class="filters">
+        <form method="GET" class="filter-form">
+            <select name="department_id" onchange="this.form.submit()">
+                <option value="">全部系所</option>
+                {% for dept in departments %}
+                <option value="{{ dept.id }}" {% if department_id == dept.id %}selected{% endif %}>
+                    {{ dept.university_name }} {{ dept.department_name }}
+                </option>
+                {% endfor %}
+            </select>
+            <select name="exam_year_id" onchange="this.form.submit()">
+                <option value="">全部年度</option>
+                {% for year in exam_years %}
+                <option value="{{ year.id }}" {% if exam_year_id == year.id %}selected{% endif %}>
+                    {{ year.year }}年 {{ year.exam_type }}
+                </option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>年度</th>
+                    <th>大學</th>
+                    <th>系所</th>
+                    <th>最低分</th>
+                    <th>25百分位</th>
+                    <th>中位數</th>
+                    <th>75百分位</th>
+                    <th>最高分</th>
+                    <th>錄取人數</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for score in scores.items %}
+                <tr>
+                    <td>{{ score.exam_year.year }}年</td>
+                    <td>{{ score.department.university_name }}</td>
+                    <td>{{ score.department.department_name }}</td>
+                    <td>{{ "%.1f"|format(score.min_score) }}</td>
+                    <td>{{ "%.1f"|format(score.percentile_25) }}</td>
+                    <td><strong>{{ "%.1f"|format(score.percentile_50) }}</strong></td>
+                    <td>{{ "%.1f"|format(score.percentile_75) }}</td>
+                    <td>{{ "%.1f"|format(score.max_score) }}</td>
+                    <td>{{ score.admission_count }}</td>
+                    <td>
+                        <button class="btn-sm btn-edit" onclick="editScore({{ score.id }})">編輯</button>
+                        <button class="btn-sm btn-delete" onclick="deleteScore({{ score.id }})">刪除</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        {% if scores.has_prev %}
+        <a href="?page={{ scores.prev_num }}{% if department_id %}&department_id={{ department_id }}{% endif %}{% if exam_year_id %}&exam_year_id={{ exam_year_id }}{% endif %}">上一頁</a>
+        {% endif %}
+        <span>第 {{ scores.page }} / {{ scores.pages }} 頁</span>
+        {% if scores.has_next %}
+        <a href="?page={{ scores.next_num }}{% if department_id %}&department_id={{ department_id }}{% endif %}{% if exam_year_id %}&exam_year_id={{ exam_year_id }}{% endif %}">下一頁</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 新增/編輯模態框 -->
+<div id="scoreModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">新增錄取分數</h2>
+            <span class="close" onclick="closeModal()">&times;</span>
+        </div>
+        <form id="scoreForm">
+            <input type="hidden" id="scoreId">
+            <div class="form-group">
+                <label>系所 *</label>
+                <select id="departmentId" required>
+                    <option value="">請選擇</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}">{{ dept.university_name }} {{ dept.department_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>考試年度 *</label>
+                <select id="examYearId" required>
+                    <option value="">請選擇</option>
+                    {% for year in exam_years %}
+                    <option value="{{ year.id }}">{{ year.year }}年 {{ year.exam_type }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>最低分</label>
+                    <input type="number" id="minScore" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>最高分</label>
+                    <input type="number" id="maxScore" step="0.1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>25百分位</label>
+                    <input type="number" id="percentile25" step="0.1">
+                </div>
+                <div class="form-group">
+                    <label>中位數 (50百分位)</label>
+                    <input type="number" id="percentile50" step="0.1" required>
+                </div>
+                <div class="form-group">
+                    <label>75百分位</label>
+                    <input type="number" id="percentile75" step="0.1">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>平均分</label>
+                <input type="number" id="avgScore" step="0.1">
+            </div>
+            <div class="form-group">
+                <label>錄取人數</label>
+                <input type="number" id="admissionCount" min="0">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal()">取消</button>
+                <button type="submit" class="btn-primary">儲存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+}
+</style>
+
+<script>
+function showAddModal() {
+    document.getElementById('modalTitle').textContent = '新增錄取分數';
+    document.getElementById('scoreForm').reset();
+    document.getElementById('scoreId').value = '';
+    document.getElementById('scoreModal').style.display = 'block';
+}
+
+function editScore(id) {
+    // 這裡應該從後端取得資料，簡化處理
+    document.getElementById('modalTitle').textContent = '編輯錄取分數';
+    document.getElementById('scoreId').value = id;
+    document.getElementById('scoreModal').style.display = 'block';
+    // 實際應該載入資料
+}
+
+function deleteScore(id) {
+    if (!confirm('確定要刪除此錄取分數記錄嗎？')) return;
+    
+    fetch(`/admin/scores/${id}/delete`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('刪除失敗：' + (data.error || '未知錯誤'));
+            }
+        });
+}
+
+function closeModal() {
+    document.getElementById('scoreModal').style.display = 'none';
+}
+
+document.getElementById('scoreForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const data = {
+        department_id: parseInt(document.getElementById('departmentId').value),
+        exam_year_id: parseInt(document.getElementById('examYearId').value),
+        min_score: parseFloat(document.getElementById('minScore').value) || 0,
+        max_score: parseFloat(document.getElementById('maxScore').value) || 0,
+        avg_score: parseFloat(document.getElementById('avgScore').value) || 0,
+        percentile_25: parseFloat(document.getElementById('percentile25').value) || 0,
+        percentile_50: parseFloat(document.getElementById('percentile50').value) || 0,
+        percentile_75: parseFloat(document.getElementById('percentile75').value) || 0,
+        admission_count: parseInt(document.getElementById('admissionCount').value) || 0
+    };
+    
+    const id = document.getElementById('scoreId').value;
+    const url = id ? `/admin/scores/${id}/edit` : '/admin/scores/add';
+    
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            closeModal();
+            location.reload();
+        } else {
+            alert('操作失敗：' + (result.error || '未知錯誤'));
+        }
+    } catch (error) {
+        alert('發生錯誤：' + error.message);
+    }
+});
+
+window.onclick = function(event) {
+    const modal = document.getElementById('scoreModal');
+    if (event.target == modal) {
+        closeModal();
+    }
+}
+</script>
+{% endblock %}

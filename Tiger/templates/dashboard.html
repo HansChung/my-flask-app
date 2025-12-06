@@ -17,6 +17,9 @@
     <!-- 添加新的導航按鈕 -->
     <button id="showReadingComprehensionBtn" class="nav-btn">閱讀測驗題組</button>
     <button id="showPredictionBtn" class="nav-btn">落點預測</button>
+    {% if current_user.is_authenticated %}
+    <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-btn" style="text-decoration: none; color: inherit;">管理介面</a>
+    {% endif %}
 </div>
 
 <div id="generateQuestionsSection" class="section">

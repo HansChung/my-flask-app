@@ -1,0 +1,400 @@
+{% extends "layout.html" %}
+{% block title %}系所管理 - 管理介面{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <div class="page-header">
+        <h1>系所管理</h1>
+        <button class="btn-primary" onclick="showAddModal()">➕ 新增系所</button>
+    </div>
+
+    <div class="admin-nav">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-link">總覽</a>
+        <a href="{{ url_for('admin.manage_departments') }}" class="nav-link active">系所管理</a>
+        <a href="{{ url_for('admin.manage_scores') }}" class="nav-link">錄取分數管理</a>
+        <a href="{{ url_for('admin.manage_exam_years') }}" class="nav-link">考試年度管理</a>
+        <a href="{{ url_for('admin.import_data') }}" class="nav-link">資料匯入</a>
+    </div>
+
+    <div class="filters">
+        <form method="GET" class="filter-form">
+            <select name="exam_type" onchange="this.form.submit()">
+                <option value="">全部考試類型</option>
+                <option value="學測" {% if exam_type == '學測' %}selected{% endif %}>學測</option>
+                <option value="統測" {% if exam_type == '統測' %}selected{% endif %}>統測</option>
+            </select>
+            <select name="location" onchange="this.form.submit()">
+                <option value="">全部地區</option>
+                <option value="台北" {% if location == '台北' %}selected{% endif %}>台北</option>
+                <option value="新北" {% if location == '新北' %}selected{% endif %}>新北</option>
+                <option value="桃園" {% if location == '桃園' %}selected{% endif %}>桃園</option>
+                <option value="新竹" {% if location == '新竹' %}selected{% endif %}>新竹</option>
+                <option value="台中" {% if location == '台中' %}selected{% endif %}>台中</option>
+                <option value="台南" {% if location == '台南' %}selected{% endif %}>台南</option>
+                <option value="高雄" {% if location == '高雄' %}selected{% endif %}>高雄</option>
+            </select>
+        </form>
+    </div>
+
+    <div class="table-container">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>大學名稱</th>
+                    <th>系所名稱</th>
+                    <th>考試類型</th>
+                    <th>組別</th>
+                    <th>地區</th>
+                    <th>狀態</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for dept in departments.items %}
+                <tr>
+                    <td>{{ dept.university_name }}</td>
+                    <td>{{ dept.department_name }}</td>
+                    <td>{{ dept.exam_type }}</td>
+                    <td>{{ dept.group_type or '-' }}</td>
+                    <td>{{ dept.location or '-' }}</td>
+                    <td>
+                        <span class="badge {% if dept.is_active %}badge-success{% else %}badge-danger{% endif %}">
+                            {% if dept.is_active %}啟用{% else %}停用{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <button class="btn-sm btn-edit" onclick="editDepartment({{ dept.id }})">編輯</button>
+                        <button class="btn-sm btn-delete" onclick="deleteDepartment({{ dept.id }})">刪除</button>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        {% if departments.has_prev %}
+        <a href="?page={{ departments.prev_num }}{% if exam_type %}&exam_type={{ exam_type }}{% endif %}{% if location %}&location={{ location }}{% endif %}">上一頁</a>
+        {% endif %}
+        <span>第 {{ departments.page }} / {{ departments.pages }} 頁</span>
+        {% if departments.has_next %}
+        <a href="?page={{ departments.next_num }}{% if exam_type %}&exam_type={{ exam_type }}{% endif %}{% if location %}&location={{ location }}{% endif %}">下一頁</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- 新增/編輯模態框 -->
+<div id="departmentModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 id="modalTitle">新增系所</h2>
+            <span class="close" onclick="closeModal()">&times;</span>
+        </div>
+        <form id="departmentForm">
+            <input type="hidden" id="deptId">
+            <div class="form-group">
+                <label>大學名稱 *</label>
+                <input type="text" id="universityName" required>
+            </div>
+            <div class="form-group">
+                <label>系所名稱 *</label>
+                <input type="text" id="departmentName" required>
+            </div>
+            <div class="form-group">
+                <label>考試類型 *</label>
+                <select id="examType" required>
+                    <option value="">請選擇</option>
+                    <option value="學測">學測</option>
+                    <option value="統測">統測</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>組別</label>
+                <input type="text" id="groupType" placeholder="例如：第一類組、第二類組">
+            </div>
+            <div class="form-group">
+                <label>地區</label>
+                <select id="location">
+                    <option value="">請選擇</option>
+                    <option value="台北">台北</option>
+                    <option value="新北">新北</option>
+                    <option value="桃園">桃園</option>
+                    <option value="新竹">新竹</option>
+                    <option value="台中">台中</option>
+                    <option value="台南">台南</option>
+                    <option value="高雄">高雄</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>
+                    <input type="checkbox" id="isActive" checked> 啟用
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal()">取消</button>
+                <button type="submit" class="btn-primary">儲存</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.filters {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.filter-form {
+    display: flex;
+    gap: 10px;
+}
+
+.filter-form select {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.table-container {
+    background: white;
+    border-radius: 5px;
+    overflow-x: auto;
+}
+
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: #f8f9fa;
+    padding: 12px;
+    text-align: left;
+    font-weight: bold;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.data-table td {
+    padding: 12px;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.data-table tr:hover {
+    background: #f8f9fa;
+}
+
+.badge {
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.badge-success {
+    background: #d4edda;
+    color: #155724;
+}
+
+.badge-danger {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.btn-sm {
+    padding: 5px 10px;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+    font-size: 12px;
+    margin-right: 5px;
+}
+
+.btn-edit {
+    background: #17a2b8;
+    color: white;
+}
+
+.btn-delete {
+    background: #dc3545;
+    color: white;
+}
+
+.pagination {
+    margin-top: 20px;
+    text-align: center;
+}
+
+.pagination a {
+    padding: 8px 16px;
+    margin: 0 5px;
+    background: #007bff;
+    color: white;
+    text-decoration: none;
+    border-radius: 4px;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+    background: white;
+    margin: 5% auto;
+    padding: 0;
+    border-radius: 8px;
+    width: 90%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.close {
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    color: #aaa;
+}
+
+.close:hover {
+    color: #000;
+}
+
+.modal form {
+    padding: 20px;
+}
+
+.modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+.btn-primary {
+    background: #007bff;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+</style>
+
+<script>
+function showAddModal() {
+    document.getElementById('modalTitle').textContent = '新增系所';
+    document.getElementById('departmentForm').reset();
+    document.getElementById('deptId').value = '';
+    document.getElementById('departmentModal').style.display = 'block';
+}
+
+function editDepartment(id) {
+    fetch(`/admin/departments/${id}/edit`)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('modalTitle').textContent = '編輯系所';
+            document.getElementById('deptId').value = data.id;
+            document.getElementById('universityName').value = data.university_name;
+            document.getElementById('departmentName').value = data.department_name;
+            document.getElementById('examType').value = data.exam_type;
+            document.getElementById('groupType').value = data.group_type || '';
+            document.getElementById('location').value = data.location || '';
+            document.getElementById('isActive').checked = data.is_active;
+            document.getElementById('departmentModal').style.display = 'block';
+        });
+}
+
+function deleteDepartment(id) {
+    if (!confirm('確定要刪除此系所嗎？')) return;
+    
+    fetch(`/admin/departments/${id}/delete`, { method: 'POST' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('刪除失敗：' + (data.error || '未知錯誤'));
+            }
+        });
+}
+
+function closeModal() {
+    document.getElementById('departmentModal').style.display = 'none';
+}
+
+document.getElementById('departmentForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const data = {
+        university_name: document.getElementById('universityName').value,
+        department_name: document.getElementById('departmentName').value,
+        exam_type: document.getElementById('examType').value,
+        group_type: document.getElementById('groupType').value,
+        location: document.getElementById('location').value,
+        is_active: document.getElementById('isActive').checked
+    };
+    
+    const id = document.getElementById('deptId').value;
+    const url = id ? `/admin/departments/${id}/edit` : '/admin/departments/add';
+    const method = id ? 'POST' : 'POST';
+    
+    try {
+        const response = await fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            closeModal();
+            location.reload();
+        } else {
+            alert('操作失敗：' + (result.error || '未知錯誤'));
+        }
+    } catch (error) {
+        alert('發生錯誤：' + error.message);
+    }
+});
+
+window.onclick = function(event) {
+    const modal = document.getElementById('departmentModal');
+    if (event.target == modal) {
+        closeModal();
+    }
+}
+</script>
+{% endblock %}

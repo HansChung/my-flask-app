@@ -1,0 +1,98 @@
+{% extends "layout.html" %}
+{% block title %}資料匯入 - 管理介面{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>資料匯入</h1>
+
+    <div class="admin-nav">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-link">總覽</a>
+        <a href="{{ url_for('admin.manage_departments') }}" class="nav-link">系所管理</a>
+        <a href="{{ url_for('admin.manage_scores') }}" class="nav-link">錄取分數管理</a>
+        <a href="{{ url_for('admin.manage_exam_years') }}" class="nav-link">考試年度管理</a>
+        <a href="{{ url_for('admin.import_data') }}" class="nav-link active">資料匯入</a>
+    </div>
+
+    <div class="import-section">
+        <h2>匯入資料</h2>
+        <form method="POST" enctype="multipart/form-data" id="importForm">
+            <div class="form-group">
+                <label>匯入類型 *</label>
+                <select name="import_type" required>
+                    <option value="">請選擇</option>
+                    <option value="departments">系所資料</option>
+                    <option value="scores">錄取分數</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>CSV 檔案 *</label>
+                <input type="file" name="csv_file" accept=".csv" required>
+            </div>
+            <button type="submit" class="btn-primary">開始匯入</button>
+        </form>
+    </div>
+
+    <div class="help-section">
+        <h2>CSV 格式說明</h2>
+        
+        <div class="format-box">
+            <h3>系所資料格式 (departments)</h3>
+            <pre>university_name,department_name,exam_type,group_type,location
+國立台灣大學,資訊工程學系,學測,第二類組,台北
+國立清華大學,資訊工程學系,學測,第二類組,新竹</pre>
+            <p><strong>必填欄位：</strong>university_name, department_name, exam_type</p>
+            <p><strong>選填欄位：</strong>group_type, location</p>
+        </div>
+
+        <div class="format-box">
+            <h3>錄取分數格式 (scores)</h3>
+            <pre>university_name,department_name,exam_type,year,min_score,max_score,avg_score,percentile_25,percentile_50,percentile_75,admission_count
+國立台灣大學,資訊工程學系,學測,2023,50,60,55,52,55,58,50</pre>
+            <p><strong>必填欄位：</strong>university_name, department_name, exam_type, year</p>
+            <p><strong>選填欄位：</strong>min_score, max_score, avg_score, percentile_25, percentile_50, percentile_75, admission_count</p>
+            <p><strong>注意：</strong>系所必須先存在於資料庫中</p>
+        </div>
+    </div>
+</div>
+
+<style>
+.import-section {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 30px;
+}
+
+.help-section {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 5px;
+}
+
+.format-box {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    border-left: 4px solid #007bff;
+}
+
+.format-box h3 {
+    margin-top: 0;
+    color: #007bff;
+}
+
+.format-box pre {
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 3px;
+    overflow-x: auto;
+    font-size: 12px;
+}
+
+.format-box p {
+    margin: 10px 0 0 0;
+    font-size: 14px;
+}
+</style>
+{% endblock %}

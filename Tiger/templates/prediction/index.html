@@ -1,6 +1,10 @@
 {% extends "layout.html" %}
 {% block title %}落點預測系統 - 淡小虎教學助教{% endblock %}
 
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
 {% block content %}
 <div class="prediction-container">
     <h1>學測/統測落點預測系統</h1>
@@ -143,7 +147,11 @@
             <button type="submit" class="btn-primary">開始分析</button>
         </form>
 
-        <div id="analyzeResult" class="result-container"></div>
+        <div id="analyzeResult" class="result-container">
+            <div id="chartContainer" style="display: none; margin-bottom: 20px;">
+                <canvas id="predictionChart"></canvas>
+            </div>
+        </div>
     </div>
 
     <!-- 歷史記錄標籤頁 -->
@@ -373,6 +381,83 @@
     font-weight: bold;
     color: #333;
 }
+
+.score-item.highlight {
+    background: #e7f3ff;
+    border: 2px solid #007bff;
+}
+
+.results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.stats-summary {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.stat-badge {
+    padding: 5px 12px;
+    border-radius: 15px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.stat-badge.safe {
+    background: #d4edda;
+    color: #155724;
+}
+
+.stat-badge.stable {
+    background: #d1ecf1;
+    color: #0c5460;
+}
+
+.stat-badge.challenge {
+    background: #fff3cd;
+    color: #856404;
+}
+
+.stat-badge.difficult {
+    background: #f8d7da;
+    color: #721c24;
+}
+
+.results-list {
+    display: grid;
+    gap: 20px;
+}
+
+.result-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.probability-section {
+    margin: 15px 0;
+}
+
+.probability-label {
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 5px;
+}
+
+#chartContainer {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
 </style>
 
 <script>
@@ -539,6 +624,8 @@ document.getElementById('analyzeForm').addEventListener('submit', async (e) => {
     }
 });
 
+let predictionChart = null;
+
 // 顯示分析結果
 function displayAnalysisResults(predictions) {
     const resultDiv = document.getElementById('analyzeResult');
@@ -548,22 +635,54 @@ function displayAnalysisResults(predictions) {
         return;
     }
     
-    let html = `<h3>找到 ${predictions.length} 個系所</h3>`;
+    // 分類統計
+    const stats = {
+        safe: predictions.filter(p => p.prediction_type === '安全').length,
+        stable: predictions.filter(p => p.prediction_type === '穩妥').length,
+        challenge: predictions.filter(p => p.prediction_type === '衝刺').length,
+        difficult: predictions.filter(p => p.prediction_type === '困難').length
+    };
     
-    predictions.slice(0, 50).forEach(pred => {
+    let html = `
+        <div class="results-header">
+            <h3>找到 ${predictions.length} 個系所</h3>
+            <div class="stats-summary">
+                <span class="stat-badge safe">安全: ${stats.safe}</span>
+                <span class="stat-badge stable">穩妥: ${stats.stable}</span>
+                <span class="stat-badge challenge">衝刺: ${stats.challenge}</span>
+                <span class="stat-badge difficult">困難: ${stats.difficult}</span>
+            </div>
+        </div>
+    `;
+    
+    // 顯示圖表
+    displayChart(stats);
+    
+    // 顯示結果列表
+    html += '<div class="results-list">';
+    
+    // 按機率排序
+    const sortedPredictions = [...predictions].sort((a, b) => b.probability - a.probability);
+    
+    sortedPredictions.slice(0, 50).forEach(pred => {
         const probabilityPercent = (pred.probability * 100).toFixed(1);
         
         html += `
             <div class="prediction-result">
-                <span class="prediction-type ${pred.prediction_type}">${pred.prediction_type}</span>
-                <h3>${pred.department_name}</h3>
-                <div class="probability-bar">
-                    <div class="probability-fill" style="width: ${probabilityPercent}%">
-                        ${probabilityPercent}%
+                <div class="result-header">
+                    <span class="prediction-type ${pred.prediction_type}">${pred.prediction_type}</span>
+                    <h3>${pred.department_name}</h3>
+                </div>
+                <div class="probability-section">
+                    <div class="probability-label">錄取機率</div>
+                    <div class="probability-bar">
+                        <div class="probability-fill" style="width: ${probabilityPercent}%">
+                            ${probabilityPercent}%
+                        </div>
                     </div>
                 </div>
                 <div class="score-info">
-                    <div class="score-item">
+                    <div class="score-item highlight">
                         <label>您的分數</label>
                         <div class="value">${pred.score_info.student_score.toFixed(1)}</div>
                     </div>
@@ -575,7 +694,7 @@ function displayAnalysisResults(predictions) {
                         <label>25百分位</label>
                         <div class="value">${pred.score_info.percentile_25.toFixed(1)}</div>
                     </div>
-                    <div class="score-item">
+                    <div class="score-item highlight">
                         <label>中位數</label>
                         <div class="value">${pred.score_info.percentile_50.toFixed(1)}</div>
                     </div>
@@ -592,7 +711,52 @@ function displayAnalysisResults(predictions) {
         `;
     });
     
+    html += '</div>';
+    
     resultDiv.innerHTML = html;
+}
+
+// 顯示圖表
+function displayChart(stats) {
+    const chartContainer = document.getElementById('chartContainer');
+    chartContainer.style.display = 'block';
+    
+    const ctx = document.getElementById('predictionChart').getContext('2d');
+    
+    if (predictionChart) {
+        predictionChart.destroy();
+    }
+    
+    predictionChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['安全', '穩妥', '衝刺', '困難'],
+            datasets: [{
+                data: [stats.safe, stats.stable, stats.challenge, stats.difficult],
+                backgroundColor: [
+                    '#28a745',
+                    '#17a2b8',
+                    '#ffc107',
+                    '#dc3545'
+                ],
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                },
+                title: {
+                    display: true,
+                    text: '落點分布統計'
+                }
+            }
+        }
+    });
 }
 
 // 載入歷史記錄

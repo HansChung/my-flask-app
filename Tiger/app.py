@@ -974,6 +974,14 @@ def create_app():
     except ImportError as e:
         app.logger.warning(f"無法載入落點預測系統路由: {str(e)}")
 
+    # 註冊管理介面的 Blueprint
+    try:
+        from admin_routes import admin_bp
+        app.register_blueprint(admin_bp)
+        app.logger.info("管理介面路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入管理介面路由: {str(e)}")
+
     return app
 
 # 創建應用實例
