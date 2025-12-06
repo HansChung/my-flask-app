@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}模擬考記錄 - 學測/統測落點預測系統{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>模擬考記錄</h2>
+    <a href="{{ url_for('exam.add') }}" class="btn btn-primary">新增記錄</a>
+</div>
+
+{% if exams %}
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>考試類型</th>
+                        <th>模擬考名稱</th>
+                        <th>考試日期</th>
+                        <th>總級分</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in exams %}
+                    <tr>
+                        <td>{{ exam.exam_type }}</td>
+                        <td>{{ exam.exam_name or '未命名' }}</td>
+                        <td>{{ exam.exam_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            {% set scores = exam.get_scores() %}
+                            {% if exam.exam_type == '學測' %}
+                                {{ scores.get('chinese', 0) + scores.get('english', 0) + 
+                                   max(scores.get('math_a', 0), scores.get('math_b', 0)) + 
+                                   scores.get('natural', 0) + scores.get('social', 0) }}
+                            {% else %}
+                                {{ scores.get('chinese', 0) + scores.get('english', 0) + 
+                                   scores.get('math', 0) + scores.get('professional_1', 0) + 
+                                   scores.get('professional_2', 0) }}
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{{ url_for('exam.detail', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary">詳情</a>
+                            <a href="{{ url_for('prediction.predict', exam_id=exam.id) }}" class="btn btn-sm btn-primary">預測</a>
+                            <form method="POST" action="{{ url_for('exam.delete', exam_id=exam.id) }}" class="d-inline" onsubmit="return confirm('確定要刪除此記錄嗎？');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">刪除</button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <p class="mb-0">尚無模擬考記錄，<a href="{{ url_for('exam.add') }}">立即新增</a></p>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}預測歷史 - 學測/統測落點預測系統{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">預測歷史記錄</h2>
+
+{% if predictions %}
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>預測時間</th>
+                        <th>考試類型</th>
+                        <th>考試日期</th>
+                        <th>預測方法</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pred in predictions %}
+                    <tr>
+                        <td>{{ pred.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>{{ pred.exam.exam_type }}</td>
+                        <td>{{ pred.exam.exam_date.strftime('%Y-%m-%d') }}</td>
+                        <td>{{ pred.prediction_method }}</td>
+                        <td>
+                            <a href="{{ url_for('prediction.result_detail', prediction_id=pred.id) }}" class="btn btn-sm btn-primary">查看結果</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">
+    <p class="mb-0">尚無預測記錄，<a href="{{ url_for('exam.list') }}">前往新增模擬考成績並進行預測</a></p>
+</div>
+{% endif %}
+{% endblock %}

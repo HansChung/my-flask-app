@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block title %}儀表板 - 學測/統測落點預測系統{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">歡迎，{{ current_user.username }}！</h2>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">快速操作</h5>
+                <a href="{{ url_for('exam.add') }}" class="btn btn-primary me-2">新增模擬考成績</a>
+                <a href="{{ url_for('exam.list') }}" class="btn btn-outline-primary">查看所有記錄</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">最近的模擬考記錄</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_exams %}
+                    <div class="list-group">
+                        {% for exam in recent_exams %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">{{ exam.exam_type }} - {{ exam.exam_name or '未命名' }}</h6>
+                                <small>{{ exam.exam_date.strftime('%Y-%m-%d') }}</small>
+                            </div>
+                            <a href="{{ url_for('exam.detail', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary mt-2">查看詳情</a>
+                            <a href="{{ url_for('prediction.predict', exam_id=exam.id) }}" class="btn btn-sm btn-primary mt-2">進行預測</a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">尚無模擬考記錄</p>
+                    <a href="{{ url_for('exam.add') }}" class="btn btn-primary">新增第一筆記錄</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">最近的預測記錄</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_predictions %}
+                    <div class="list-group">
+                        {% for pred in recent_predictions %}
+                        <div class="list-group-item">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">預測 #{{ pred.id }}</h6>
+                                <small>{{ pred.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                            </div>
+                            <a href="{{ url_for('prediction.result_detail', prediction_id=pred.id) }}" class="btn btn-sm btn-outline-primary mt-2">查看結果</a>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted">尚無預測記錄</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

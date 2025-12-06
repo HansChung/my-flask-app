@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}模擬考詳情 - 學測/統測落點預測系統{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">模擬考成績詳情</h2>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">{{ exam.exam_type }} - {{ exam.exam_name or '未命名' }}</h5>
+            </div>
+            <div class="card-body">
+                <p><strong>考試日期：</strong>{{ exam.exam_date.strftime('%Y年%m月%d日') }}</p>
+                
+                <h6 class="mt-4">各科成績</h6>
+                {% set scores = exam.get_scores() %}
+                <div class="row">
+                    {% if exam.exam_type == '學測' %}
+                        <div class="col-md-6 mb-2"><strong>國文：</strong>{{ scores.get('chinese', 0) }} 級分</div>
+                        <div class="col-md-6 mb-2"><strong>英文：</strong>{{ scores.get('english', 0) }} 級分</div>
+                        <div class="col-md-6 mb-2"><strong>數學A：</strong>{{ scores.get('math_a', 0) }} 級分</div>
+                        <div class="col-md-6 mb-2"><strong>數學B：</strong>{{ scores.get('math_b', 0) }} 級分</div>
+                        <div class="col-md-6 mb-2"><strong>自然：</strong>{{ scores.get('natural', 0) }} 級分</div>
+                        <div class="col-md-6 mb-2"><strong>社會：</strong>{{ scores.get('social', 0) }} 級分</div>
+                        {% set total = scores.get('chinese', 0) + scores.get('english', 0) + 
+                                       max(scores.get('math_a', 0), scores.get('math_b', 0)) + 
+                                       scores.get('natural', 0) + scores.get('social', 0) %}
+                    {% else %}
+                        <div class="col-md-6 mb-2"><strong>國文：</strong>{{ scores.get('chinese', 0) }} 分</div>
+                        <div class="col-md-6 mb-2"><strong>英文：</strong>{{ scores.get('english', 0) }} 分</div>
+                        <div class="col-md-6 mb-2"><strong>數學：</strong>{{ scores.get('math', 0) }} 分</div>
+                        <div class="col-md-6 mb-2"><strong>專業科目一：</strong>{{ scores.get('professional_1', 0) }} 分</div>
+                        <div class="col-md-6 mb-2"><strong>專業科目二：</strong>{{ scores.get('professional_2', 0) }} 分</div>
+                        {% set total = scores.get('chinese', 0) + scores.get('english', 0) + 
+                                       scores.get('math', 0) + scores.get('professional_1', 0) + 
+                                       scores.get('professional_2', 0) %}
+                    {% endif %}
+                </div>
+                
+                <div class="alert alert-primary mt-3">
+                    <strong>總分：{{ total }} {{ '級分' if exam.exam_type == '學測' else '分' }}</strong>
+                </div>
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('prediction.predict', exam_id=exam.id) }}" class="btn btn-primary">進行落點預測</a>
+                <a href="{{ url_for('exam.list') }}" class="btn btn-secondary">返回列表</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

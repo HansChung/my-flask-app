@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}新增模擬考成績 - 學測/統測落點預測系統{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">新增模擬考成績</h2>
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="exam_type" class="form-label">考試類型 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="exam_type" name="exam_type" required>
+                            <option value="">請選擇</option>
+                            <option value="學測">學測</option>
+                            <option value="統測">統測</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="exam_name" class="form-label">模擬考名稱</label>
+                        <input type="text" class="form-control" id="exam_name" name="exam_name" placeholder="例如：北區模擬考、中區模擬考">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="exam_date" class="form-label">考試日期 <span class="text-danger">*</span></label>
+                        <input type="date" class="form-control" id="exam_date" name="exam_date" required>
+                    </div>
+
+                    <!-- 學測成績 -->
+                    <div id="gsat_scores" style="display: none;">
+                        <h5 class="mb-3">學測成績（級分）</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="chinese" class="form-label">國文</label>
+                                <input type="number" class="form-control" id="chinese" name="chinese" min="0" max="15">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="english" class="form-label">英文</label>
+                                <input type="number" class="form-control" id="english" name="english" min="0" max="15">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="math_a" class="form-label">數學A</label>
+                                <input type="number" class="form-control" id="math_a" name="math_a" min="0" max="15">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="math_b" class="form-label">數學B</label>
+                                <input type="number" class="form-control" id="math_b" name="math_b" min="0" max="15">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="natural" class="form-label">自然</label>
+                                <input type="number" class="form-control" id="natural" name="natural" min="0" max="15">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="social" class="form-label">社會</label>
+                                <input type="number" class="form-control" id="social" name="social" min="0" max="15">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 統測成績 -->
+                    <div id="ust_scores" style="display: none;">
+                        <h5 class="mb-3">統測成績（級分）</h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="chinese_ust" class="form-label">國文</label>
+                                <input type="number" class="form-control" id="chinese_ust" name="chinese" min="0" max="100">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="english_ust" class="form-label">英文</label>
+                                <input type="number" class="form-control" id="english_ust" name="english" min="0" max="100">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="math_ust" class="form-label">數學</label>
+                                <input type="number" class="form-control" id="math_ust" name="math" min="0" max="100">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="professional_1" class="form-label">專業科目一</label>
+                                <input type="number" class="form-control" id="professional_1" name="professional_1" min="0" max="100">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="professional_2" class="form-label">專業科目二</label>
+                                <input type="number" class="form-control" id="professional_2" name="professional_2" min="0" max="100">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{{ url_for('exam.list') }}" class="btn btn-secondary">取消</a>
+                        <button type="submit" class="btn btn-primary">儲存</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('exam_type').addEventListener('change', function() {
+    const examType = this.value;
+    const gsatScores = document.getElementById('gsat_scores');
+    const ustScores = document.getElementById('ust_scores');
+    
+    if (examType === '學測') {
+        gsatScores.style.display = 'block';
+        ustScores.style.display = 'none';
+    } else if (examType === '統測') {
+        gsatScores.style.display = 'none';
+        ustScores.style.display = 'block';
+    } else {
+        gsatScores.style.display = 'none';
+        ustScores.style.display = 'none';
+    }
+});
+</script>
+{% endblock %}

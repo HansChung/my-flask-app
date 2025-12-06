@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}落點預測結果 - 學測/統測落點預測系統{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">落點預測結果</h2>
+
+{% if exam %}
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">預測依據</h5>
+    </div>
+    <div class="card-body">
+        <p><strong>考試類型：</strong>{{ exam.exam_type }}</p>
+        <p><strong>考試日期：</strong>{{ exam.exam_date.strftime('%Y年%m月%d日') }}</p>
+        {% set scores = exam.get_scores() %}
+        {% if exam.exam_type == '學測' %}
+            {% set total = scores.get('chinese', 0) + scores.get('english', 0) + 
+                           max(scores.get('math_a', 0), scores.get('math_b', 0)) + 
+                           scores.get('natural', 0) + scores.get('social', 0) %}
+        {% else %}
+            {% set total = scores.get('chinese', 0) + scores.get('english', 0) + 
+                           scores.get('math', 0) + scores.get('professional_1', 0) + 
+                           scores.get('professional_2', 0) %}
+        {% endif %}
+        <p><strong>總分：</strong>{{ total }} {{ '級分' if exam.exam_type == '學測' else '分' }}</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- 安全校系 -->
+{% if prediction.safe %}
+<div class="card mb-4 border-success">
+    <div class="card-header bg-success text-white">
+        <h5 class="mb-0">🟢 安全校系（錄取機率 > 80%）</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>學校</th>
+                        <th>科系</th>
+                        <th>去年最低分</th>
+                        <th>去年平均分</th>
+                        <th>分數差距</th>
+                        <th>錄取管道</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for school in prediction.safe %}
+                    <tr>
+                        <td>{{ school.school }}</td>
+                        <td>{{ school.department }}</td>
+                        <td>{{ school.min_score }}</td>
+                        <td>{{ school.avg_score or '-' }}</td>
+                        <td class="text-success">+{{ school.score_diff }}</td>
+                        <td>{{ school.admission_method or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 可嘗試校系 -->
+{% if prediction.try %}
+<div class="card mb-4 border-warning">
+    <div class="card-header bg-warning">
+        <h5 class="mb-0">🟡 可嘗試校系（錄取機率 40-80%）</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>學校</th>
+                        <th>科系</th>
+                        <th>去年最低分</th>
+                        <th>去年平均分</th>
+                        <th>分數差距</th>
+                        <th>錄取管道</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for school in prediction.try %}
+                    <tr>
+                        <td>{{ school.school }}</td>
+                        <td>{{ school.department }}</td>
+                        <td>{{ school.min_score }}</td>
+                        <td>{{ school.avg_score or '-' }}</td>
+                        <td class="text-warning">+{{ school.score_diff }}</td>
+                        <td>{{ school.admission_method or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 困難校系 -->
+{% if prediction.difficult %}
+<div class="card mb-4 border-danger">
+    <div class="card-header bg-danger text-white">
+        <h5 class="mb-0">🔴 困難校系（錄取機率 20-40%）</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>學校</th>
+                        <th>科系</th>
+                        <th>去年最低分</th>
+                        <th>去年平均分</th>
+                        <th>分數差距</th>
+                        <th>錄取管道</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for school in prediction.difficult %}
+                    <tr>
+                        <td>{{ school.school }}</td>
+                        <td>{{ school.department }}</td>
+                        <td>{{ school.min_score }}</td>
+                        <td>{{ school.avg_score or '-' }}</td>
+                        <td class="text-danger">{{ school.score_diff }}</td>
+                        <td>{{ school.admission_method or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 夢幻校系 -->
+{% if prediction.dream %}
+<div class="card mb-4 border-secondary">
+    <div class="card-header bg-secondary text-white">
+        <h5 class="mb-0">💫 夢幻校系（錄取機率 < 20%）</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>學校</th>
+                        <th>科系</th>
+                        <th>去年最低分</th>
+                        <th>去年平均分</th>
+                        <th>分數差距</th>
+                        <th>錄取管道</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for school in prediction.dream %}
+                    <tr>
+                        <td>{{ school.school }}</td>
+                        <td>{{ school.department }}</td>
+                        <td>{{ school.min_score }}</td>
+                        <td>{{ school.avg_score or '-' }}</td>
+                        <td class="text-secondary">{{ school.score_diff }}</td>
+                        <td>{{ school.admission_method or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if not prediction.safe and not prediction.try and not prediction.difficult and not prediction.dream %}
+<div class="alert alert-info">
+    <p class="mb-0">目前沒有符合條件的校系，建議調整搜尋條件或提升成績。</p>
+</div>
+{% endif %}
+
+<div class="mt-4">
+    <a href="{{ url_for('exam.list') }}" class="btn btn-secondary">返回模擬考記錄</a>
+    <a href="{{ url_for('prediction.history') }}" class="btn btn-outline-primary">查看預測歷史</a>
+</div>
+{% endblock %}
