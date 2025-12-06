@@ -1,0 +1,254 @@
+{% extends "layout.html" %}
+{% block title %}志願選填模擬 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="advanced-container">
+    <h1>志願選填模擬器</h1>
+    <p class="description">模擬不同志願組合的錄取結果，幫助您制定最佳志願策略</p>
+    
+    <div class="simulate-form">
+        <div class="form-group">
+            <label>我的分數 *</label>
+            <input type="number" id="studentScore" step="0.1" required>
+        </div>
+        
+        <div class="form-group">
+            <label>對照年度 *</label>
+            <select id="examYear" required>
+                <option value="1">2023年</option>
+                <option value="2">2024年</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>選擇志願（拖曳調整順序）</label>
+            <div id="volunteerList" class="volunteer-list">
+                <!-- 動態載入 -->
+            </div>
+            <button type="button" class="btn-sm" onclick="addVolunteer()">➕ 新增志願</button>
+        </div>
+        
+        <button class="btn-primary" onclick="simulate()">開始模擬</button>
+    </div>
+    
+    <div id="simulateResult" class="result-container"></div>
+</div>
+
+<style>
+.description {
+    color: #666;
+    margin-bottom: 20px;
+}
+
+.volunteer-list {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    padding: 10px;
+    min-height: 200px;
+    margin-bottom: 10px;
+}
+
+.volunteer-item {
+    background: #f8f9fa;
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: move;
+}
+
+.volunteer-item:hover {
+    background: #e9ecef;
+}
+
+.volunteer-order {
+    font-weight: bold;
+    color: #007bff;
+    min-width: 30px;
+}
+
+.simulation-result {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 10px;
+}
+
+.result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.admitted-badge {
+    background: #28a745;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 3px;
+    font-size: 12px;
+}
+
+.btn-sm {
+    padding: 5px 10px;
+    font-size: 14px;
+    background: #6c757d;
+    color: white;
+    border: none;
+    border-radius: 3px;
+    cursor: pointer;
+}
+</style>
+
+<script>
+let volunteerDepartments = [];
+
+// 載入系所列表
+async function loadDepartments() {
+    try {
+        const response = await fetch('/prediction/api/departments');
+        const data = await response.json();
+        
+        if (data.success) {
+            return data.departments;
+        }
+    } catch (error) {
+        console.error('載入系所列表失敗:', error);
+    }
+    return [];
+}
+
+// 新增志願
+async function addVolunteer() {
+    const departments = await loadDepartments();
+    
+    if (departments.length === 0) {
+        alert('無法載入系所列表');
+        return;
+    }
+    
+    // 簡化：使用第一個系所作為範例
+    // 實際應該有選擇對話框
+    const dept = departments[0];
+    volunteerDepartments.push({
+        id: dept.id,
+        name: `${dept.university_name} ${dept.department_name}`
+    });
+    
+    renderVolunteerList();
+}
+
+// 渲染志願列表
+function renderVolunteerList() {
+    const listDiv = document.getElementById('volunteerList');
+    listDiv.innerHTML = '';
+    
+    volunteerDepartments.forEach((dept, index) => {
+        const item = document.createElement('div');
+        item.className = 'volunteer-item';
+        item.draggable = true;
+        item.innerHTML = `
+            <span class="volunteer-order">${index + 1}</span>
+            <span>${dept.name}</span>
+            <button onclick="removeVolunteer(${index})" style="margin-left: auto;">✕</button>
+        `;
+        listDiv.appendChild(item);
+    });
+}
+
+// 移除志願
+function removeVolunteer(index) {
+    volunteerDepartments.splice(index, 1);
+    renderVolunteerList();
+}
+
+// 執行模擬
+async function simulate() {
+    const studentScore = parseFloat(document.getElementById('studentScore').value);
+    const examYearId = parseInt(document.getElementById('examYear').value);
+    
+    if (!studentScore) {
+        alert('請輸入您的分數');
+        return;
+    }
+    
+    if (volunteerDepartments.length === 0) {
+        alert('請至少新增一個志願');
+        return;
+    }
+    
+    const departmentIds = volunteerDepartments.map(v => v.id);
+    
+    const resultDiv = document.getElementById('simulateResult');
+    resultDiv.innerHTML = '<p>模擬中...</p>';
+    
+    try {
+        const response = await fetch('/advanced/api/simulate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                student_score: studentScore,
+                department_ids: departmentIds,
+                exam_year_id: examYearId,
+                selection_order: departmentIds
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            displaySimulationResult(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">模擬失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+// 顯示模擬結果
+function displaySimulationResult(data) {
+    const resultDiv = document.getElementById('simulateResult');
+    
+    let html = `<h2>模擬結果</h2>`;
+    html += `<p><strong>您的分數：</strong>${data.student_score}</p>`;
+    html += `<p><strong>總志願數：</strong>${data.total_volunteers}</p>`;
+    
+    if (data.admitted_department) {
+        html += `<div class="simulation-result" style="border-left: 4px solid #28a745;">`;
+        html += `<div class="result-header">`;
+        html += `<h3>🎉 預測錄取：${data.admitted_department.department_name}</h3>`;
+        html += `<span class="admitted-badge">第 ${data.admitted_department.order} 志願</span>`;
+        html += `</div>`;
+        html += `<p>錄取機率：${(data.admitted_department.probability * 100).toFixed(1)}%</p>`;
+        html += `</div>`;
+    }
+    
+    html += `<h3>所有志願結果</h3>`;
+    
+    data.results.forEach(result => {
+        const isAdmitted = result.is_admitted;
+        html += `<div class="simulation-result" style="border-left: 4px solid ${isAdmitted ? '#28a745' : '#6c757d'};">`;
+        html += `<div class="result-header">`;
+        html += `<h4>第 ${result.order} 志願：${result.department_name}</h4>`;
+        if (isAdmitted) {
+            html += `<span class="admitted-badge">錄取</span>`;
+        }
+        html += `</div>`;
+        html += `<p>預測類型：${result.prediction_type}</p>`;
+        html += `<p>錄取機率：${(result.probability * 100).toFixed(1)}%</p>`;
+        html += `</div>`;
+    });
+    
+    if (data.recommendation) {
+        html += `<div class="info-box" style="background: #e7f3ff; padding: 15px; border-radius: 5px; margin-top: 20px;">`;
+        html += `<p><strong>💡 建議：</strong>${data.recommendation}</p>`;
+        html += `</div>`;
+    }
+    
+    resultDiv.innerHTML = html;
+}
+</script>
+{% endblock %}

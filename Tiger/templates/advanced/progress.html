@@ -1,0 +1,215 @@
+{% extends "layout.html" %}
+{% block title %}進步追蹤 - 落點預測系統{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="advanced-container">
+    <h1>進步追蹤</h1>
+    <p class="description">追蹤您的模擬考成績變化，了解學習成效</p>
+    
+    <div class="progress-controls">
+        <select id="examTypeFilter" onchange="loadProgress()">
+            <option value="">全部考試類型</option>
+            <option value="學測">學測</option>
+            <option value="統測">統測</option>
+        </select>
+        <button class="btn-primary" onclick="exportProgress()">匯出記錄</button>
+    </div>
+    
+    <div id="progressResult" class="result-container">
+        <p>載入中...</p>
+    </div>
+</div>
+
+<style>
+.progress-controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.progress-summary {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.summary-card {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.summary-card h3 {
+    margin: 0;
+    font-size: 24px;
+    color: #007bff;
+}
+
+.summary-card p {
+    margin: 5px 0 0 0;
+    color: #666;
+    font-size: 14px;
+}
+
+.chart-container {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+</style>
+
+<script>
+let progressChart = null;
+
+// 載入進步資料
+async function loadProgress() {
+    const examType = document.getElementById('examTypeFilter').value;
+    const url = examType ? `/advanced/api/progress?exam_type=${examType}` : '/advanced/api/progress';
+    
+    const resultDiv = document.getElementById('progressResult');
+    resultDiv.innerHTML = '<p>載入中...</p>';
+    
+    try {
+        const response = await fetch(url);
+        const result = await response.json();
+        
+        if (result.success) {
+            displayProgress(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">載入失敗: ${error.message}</p>`;
+    }
+}
+
+// 顯示進步資料
+function displayProgress(data) {
+    const resultDiv = document.getElementById('progressResult');
+    
+    let html = '<div class="progress-summary">';
+    html += `<div class="summary-card">`;
+    html += `<h3>${data.first_score?.toFixed(1) || '-'}</h3>`;
+    html += `<p>首次分數</p>`;
+    html += `</div>`;
+    
+    html += `<div class="summary-card">`;
+    html += `<h3>${data.last_score?.toFixed(1) || '-'}</h3>`;
+    html += `<p>最新分數</p>`;
+    html += `</div>`;
+    
+    html += `<div class="summary-card">`;
+    const improvement = data.improvement || 0;
+    const improvementClass = improvement > 0 ? 'text-success' : improvement < 0 ? 'text-danger' : '';
+    html += `<h3 class="${improvementClass}">${improvement > 0 ? '+' : ''}${improvement.toFixed(1)}</h3>`;
+    html += `<p>進步分數</p>`;
+    html += `</div>`;
+    
+    html += `<div class="summary-card">`;
+    html += `<h3>${data.improvement_rate?.toFixed(1) || '-'}%</h3>`;
+    html += `<p>進步幅度</p>`;
+    html += `</div>`;
+    
+    html += `</div>`;
+    
+    // 圖表
+    html += '<div class="chart-container"><canvas id="progressChart"></canvas></div>';
+    
+    // 考試列表
+    html += '<h3>考試記錄</h3>';
+    html += '<table class="data-table"><thead><tr><th>考試名稱</th><th>日期</th><th>總分</th><th>國文</th><th>英文</th><th>數學</th></tr></thead><tbody>';
+    
+    data.exams.forEach(exam => {
+        html += '<tr>';
+        html += `<td>${exam.exam_name}</td>`;
+        html += `<td>${exam.exam_date || '-'}</td>`;
+        html += `<td><strong>${exam.total_score?.toFixed(1) || '-'}</strong></td>`;
+        html += `<td>${exam.chinese_score?.toFixed(1) || '-'}</td>`;
+        html += `<td>${exam.english_score?.toFixed(1) || '-'}</td>`;
+        html += `<td>${exam.math_score?.toFixed(1) || '-'}</td>`;
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    
+    if (data.prediction_final) {
+        html += `<div class="info-box" style="background: #e7f3ff; padding: 15px; border-radius: 5px; margin-top: 20px;">`;
+        html += `<p><strong>📈 預測下次考試分數：</strong>${data.prediction_final.toFixed(1)}</p>`;
+        html += `</div>`;
+    }
+    
+    resultDiv.innerHTML = html;
+    
+    // 繪製圖表
+    drawProgressChart(data);
+}
+
+// 繪製進步圖表
+function drawProgressChart(data) {
+    const ctx = document.getElementById('progressChart').getContext('2d');
+    
+    const labels = data.exams.map(e => e.exam_name);
+    const scores = data.exams.map(e => e.total_score);
+    
+    if (progressChart) {
+        progressChart.destroy();
+    }
+    
+    progressChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: '總分',
+                data: scores,
+                borderColor: '#007bff',
+                backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: false }
+            }
+        }
+    });
+}
+
+// 匯出記錄
+async function exportProgress() {
+    try {
+        const response = await fetch('/advanced/api/export/predictions');
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `預測記錄_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+        } else {
+            alert('匯出失敗');
+        }
+    } catch (error) {
+        alert('發生錯誤: ' + error.message);
+    }
+}
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', () => {
+    loadProgress();
+});
+</script>
+{% endblock %}

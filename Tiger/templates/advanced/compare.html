@@ -1,0 +1,284 @@
+{% extends "layout.html" %}
+{% block title %}校系比較 - 落點預測系統{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="advanced-container">
+    <h1>校系比較</h1>
+    
+    <div class="compare-form">
+        <div class="form-group">
+            <label>選擇系所（可多選）</label>
+            <select id="departmentSelect" multiple size="5">
+                <!-- 動態載入 -->
+            </select>
+            <small>按住 Ctrl (Windows) 或 Cmd (Mac) 可多選</small>
+        </div>
+        
+        <div class="form-group">
+            <label>對照年度</label>
+            <select id="examYear">
+                <option value="1">2023年</option>
+                <option value="2">2024年</option>
+            </select>
+        </div>
+        
+        <div class="form-group">
+            <label>我的分數（可選）</label>
+            <input type="number" id="studentScore" step="0.1" placeholder="輸入您的分數">
+        </div>
+        
+        <button class="btn-primary" onclick="compareDepartments()">開始比較</button>
+        <button class="btn-secondary" onclick="exportComparison()">匯出 Excel</button>
+    </div>
+    
+    <div id="comparisonResult" class="result-container"></div>
+</div>
+
+<style>
+.advanced-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.compare-form {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+}
+
+.compare-form select[multiple] {
+    width: 100%;
+    min-height: 150px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.comparison-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+.comparison-table th {
+    background: #007bff;
+    color: white;
+    padding: 12px;
+    text-align: left;
+}
+
+.comparison-table td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+}
+
+.comparison-table tr:hover {
+    background: #f8f9fa;
+}
+
+.chart-container {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-top: 20px;
+}
+</style>
+
+<script>
+let comparisonData = null;
+
+// 載入系所列表
+async function loadDepartments() {
+    try {
+        const response = await fetch('/prediction/api/departments');
+        const data = await response.json();
+        
+        const select = document.getElementById('departmentSelect');
+        select.innerHTML = '';
+        
+        if (data.success) {
+            data.departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept.id;
+                option.textContent = `${dept.university_name} ${dept.department_name}`;
+                select.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('載入系所列表失敗:', error);
+    }
+}
+
+// 執行比較
+async function compareDepartments() {
+    const select = document.getElementById('departmentSelect');
+    const selectedIds = Array.from(select.selectedOptions).map(opt => parseInt(opt.value));
+    const examYearId = parseInt(document.getElementById('examYear').value);
+    const studentScore = parseFloat(document.getElementById('studentScore').value);
+    
+    if (selectedIds.length === 0) {
+        alert('請至少選擇一個系所');
+        return;
+    }
+    
+    const resultDiv = document.getElementById('comparisonResult');
+    resultDiv.innerHTML = '<p>比較中...</p>';
+    
+    try {
+        const response = await fetch('/advanced/api/compare', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                department_ids: selectedIds,
+                exam_year_id: examYearId,
+                student_score: studentScore || undefined
+            })
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            comparisonData = result.data;
+            displayComparison(result.data);
+        } else {
+            resultDiv.innerHTML = `<p class="error">比較失敗: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p class="error">發生錯誤: ${error.message}</p>`;
+    }
+}
+
+// 顯示比較結果
+function displayComparison(data) {
+    const resultDiv = document.getElementById('comparisonResult');
+    
+    let html = `<h2>比較結果（${data.exam_year}年）</h2>`;
+    
+    // 表格
+    html += '<table class="comparison-table"><thead><tr>';
+    html += '<th>系所名稱</th><th>地區</th><th>最低分</th><th>25%</th><th>中位數</th><th>75%</th><th>最高分</th>';
+    if (data.departments[0].student_score) {
+        html += '<th>我的分數</th><th>差距</th><th>位置</th>';
+    }
+    html += '</tr></thead><tbody>';
+    
+    data.departments.forEach(dept => {
+        html += '<tr>';
+        html += `<td><strong>${dept.department_name}</strong></td>`;
+        html += `<td>${dept.location || '-'}</td>`;
+        html += `<td>${dept.min_score?.toFixed(1) || '-'}</td>`;
+        html += `<td>${dept.percentile_25?.toFixed(1) || '-'}</td>`;
+        html += `<td><strong>${dept.percentile_50?.toFixed(1) || '-'}</strong></td>`;
+        html += `<td>${dept.percentile_75?.toFixed(1) || '-'}</td>`;
+        html += `<td>${dept.max_score?.toFixed(1) || '-'}</td>`;
+        
+        if (dept.student_score) {
+            const diff = dept.score_difference?.toFixed(1) || '-';
+            const position = dept.student_position || '-';
+            html += `<td><strong>${dept.student_score.toFixed(1)}</strong></td>`;
+            html += `<td>${diff}</td>`;
+            html += `<td>${position}</td>`;
+        }
+        
+        html += '</tr>';
+    });
+    
+    html += '</tbody></table>';
+    
+    // 圖表
+    html += '<div class="chart-container"><canvas id="compareChart"></canvas></div>';
+    
+    resultDiv.innerHTML = html;
+    
+    // 繪製圖表
+    drawComparisonChart(data);
+}
+
+// 繪製比較圖表
+function drawComparisonChart(data) {
+    const ctx = document.getElementById('compareChart').getContext('2d');
+    
+    const labels = data.departments.map(d => d.department_name.split(' ').pop());
+    const datasets = [
+        {
+            label: '最低分',
+            data: data.departments.map(d => d.min_score || 0),
+            backgroundColor: 'rgba(255, 99, 132, 0.5)'
+        },
+        {
+            label: '中位數',
+            data: data.departments.map(d => d.percentile_50 || 0),
+            backgroundColor: 'rgba(54, 162, 235, 0.5)'
+        },
+        {
+            label: '最高分',
+            data: data.departments.map(d => d.max_score || 0),
+            backgroundColor: 'rgba(75, 192, 192, 0.5)'
+        }
+    ];
+    
+    if (data.departments[0].student_score) {
+        datasets.push({
+            label: '我的分數',
+            data: data.departments.map(d => d.student_score || 0),
+            backgroundColor: 'rgba(255, 206, 86, 0.8)',
+            borderColor: 'rgba(255, 206, 86, 1)',
+            borderWidth: 2
+        });
+    }
+    
+    new Chart(ctx, {
+        type: 'bar',
+        data: { labels, datasets },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+
+// 匯出比較結果
+async function exportComparison() {
+    if (!comparisonData) {
+        alert('請先執行比較');
+        return;
+    }
+    
+    try {
+        const response = await fetch('/advanced/api/export/comparison', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ comparison_data: comparisonData })
+        });
+        
+        if (response.ok) {
+            const blob = await response.blob();
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `系所比較_${new Date().toISOString().split('T')[0]}.xlsx`;
+            a.click();
+        } else {
+            alert('匯出失敗');
+        }
+    } catch (error) {
+        alert('發生錯誤: ' + error.message);
+    }
+}
+
+// 頁面載入時初始化
+document.addEventListener('DOMContentLoaded', () => {
+    loadDepartments();
+});
+</script>
+{% endblock %}

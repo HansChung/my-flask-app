@@ -990,6 +990,14 @@ def create_app():
     except ImportError as e:
         app.logger.warning(f"無法載入爬蟲功能路由: {str(e)}")
 
+    # 註冊進階功能的 Blueprint
+    try:
+        from advanced_routes import advanced_bp
+        app.register_blueprint(advanced_bp)
+        app.logger.info("進階功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入進階功能路由: {str(e)}")
+
     return app
 
 # 創建應用實例
