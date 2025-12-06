@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}關於系統 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-8 mx-auto">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-info-circle me-2"></i>關於落點預測系統</h4>
+            </div>
+            <div class="card-body p-5">
+                <h5 class="mb-3">🎯 系統簡介</h5>
+                <p>
+                    落點預測系統是一個專為台灣學生設計的升學輔助工具，整合了機器學習、AI 語言模型等先進技術，
+                    協助學生在學測、統測、會考後，快速分析落點並獲得個人化的選填建議。
+                </p>
+                
+                <hr class="my-4">
+                
+                <h5 class="mb-3">⚙️ 核心技術</h5>
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-cpu text-primary fs-3 me-3"></i>
+                            <div>
+                                <strong>機器學習</strong>
+                                <p class="text-muted mb-0 small">XGBoost / RandomForest</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-chat-dots text-success fs-3 me-3"></i>
+                            <div>
+                                <strong>AI 語言模型</strong>
+                                <p class="text-muted mb-0 small">Ollama gpt-oss</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-cloud-download text-info fs-3 me-3"></i>
+                            <div>
+                                <strong>資料爬蟲</strong>
+                                <p class="text-muted mb-0 small">自動抓取最新落點資料</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-file-earmark-pdf text-danger fs-3 me-3"></i>
+                            <div>
+                                <strong>PDF 報告</strong>
+                                <p class="text-muted mb-0 small">WeasyPrint 生成</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <hr class="my-4">
+                
+                <h5 class="mb-3">📊 資料來源</h5>
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        大學問 (universitytw.com) - 學測落點資料
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        甄選委員會 (caac.cac.edu.tw) - 個人申請資料
+                    </li>
+                    <li class="mb-2">
+                        <i class="bi bi-check-circle text-success me-2"></i>
+                        技專校院招生委員會 (techadmi.edu.tw) - 統測資料
+                    </li>
+                </ul>
+                
+                <hr class="my-4">
+                
+                <h5 class="mb-3">⚠️ 注意事項</h5>
+                <div class="alert alert-warning">
+                    <i class="bi bi-exclamation-triangle me-2"></i>
+                    本系統預測結果僅供參考，實際錄取結果以各校放榜為準。建議同學們多方諮詢老師、家長意見，做出最適合自己的選擇。
+                </div>
+                
+                <div class="text-center mt-5">
+                    <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg px-5">
+                        <i class="bi bi-rocket-takeoff me-2"></i>立即開始使用
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

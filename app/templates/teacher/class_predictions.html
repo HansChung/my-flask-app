@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}班級預測 - {{ cls.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-white mb-1">{{ cls.name }} - 預測總覽</h2>
+        <p class="text-white-50 mb-0">{{ cls.school_year }} 學年度</p>
+    </div>
+    <div>
+        <a href="{{ url_for('teacher.export_class_report', class_id=cls.id) }}" class="btn btn-danger">
+            <i class="bi bi-file-pdf me-1"></i>匯出班級報告
+        </a>
+        <a href="{{ url_for('teacher.view_class', class_id=cls.id) }}" class="btn btn-light ms-2">
+            <i class="bi bi-arrow-left me-1"></i>返回班級
+        </a>
+    </div>
+</div>
+
+<div class="card fade-in">
+    <div class="card-body">
+        {% if predictions %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>學生</th>
+                        <th>考試類型</th>
+                        <th>預測時間</th>
+                        <th>志願數</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pred in predictions %}
+                    <tr>
+                        <td>
+                            <a href="{{ url_for('teacher.view_student', student_id=pred.student_id) }}" class="text-decoration-none fw-bold">
+                                {{ pred.student.name }}
+                            </a>
+                            <br>
+                            <small class="text-muted">{{ pred.student.student_id or '-' }}</small>
+                        </td>
+                        <td>
+                            {% if pred.exam_type.value == 'gsat' %}
+                            <span class="badge bg-primary">學測</span>
+                            {% elif pred.exam_type.value == 'tve' %}
+                            <span class="badge bg-success">統測</span>
+                            {% elif pred.exam_type.value == 'cap' %}
+                            <span class="badge bg-info">會考</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ pred.created_at.strftime('%Y/%m/%d %H:%M') }}</td>
+                        <td>{{ pred.results.count() }}</td>
+                        <td>
+                            <a href="{{ url_for('teacher.view_student', student_id=pred.student_id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye me-1"></i>查看詳情
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+            <i class="bi bi-graph-down display-1"></i>
+            <h4 class="mt-4">班級尚無預測紀錄</h4>
+            <p>等待學生完成落點預測後，這裡會顯示所有紀錄</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+

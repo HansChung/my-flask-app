@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+
+{% block title %}管理後台 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="text-white mb-4">
+            <i class="bi bi-speedometer2 me-2"></i>管理員儀表板
+        </h2>
+    </div>
+</div>
+
+<!-- 統計卡片 -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="stat-card h-100 fade-in">
+            <div class="icon text-primary">
+                <i class="bi bi-people-fill"></i>
+            </div>
+            <div class="number">{{ stats.total_users }}</div>
+            <div class="label">總使用者</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card h-100 fade-in" style="animation-delay: 0.1s;">
+            <div class="icon text-success">
+                <i class="bi bi-person-fill"></i>
+            </div>
+            <div class="number">{{ stats.total_students }}</div>
+            <div class="label">學生數</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card h-100 fade-in" style="animation-delay: 0.2s;">
+            <div class="icon text-info">
+                <i class="bi bi-building"></i>
+            </div>
+            <div class="number">{{ stats.total_schools }}</div>
+            <div class="label">學校數</div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="stat-card h-100 fade-in" style="animation-delay: 0.3s;">
+            <div class="icon text-warning">
+                <i class="bi bi-database"></i>
+            </div>
+            <div class="number">{{ stats.total_historical_scores }}</div>
+            <div class="label">歷年資料</div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 快速操作 -->
+    <div class="col-lg-4 mb-4">
+        <div class="card h-100 fade-in" style="animation-delay: 0.4s;">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>快速操作</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-3">
+                    <a href="{{ url_for('admin.users') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-people me-2"></i>使用者管理
+                    </a>
+                    <a href="{{ url_for('admin.schools') }}" class="btn btn-outline-success">
+                        <i class="bi bi-building me-2"></i>學校管理
+                    </a>
+                    <a href="{{ url_for('admin.import_data') }}" class="btn btn-outline-info">
+                        <i class="bi bi-upload me-2"></i>匯入資料
+                    </a>
+                    <a href="{{ url_for('admin.scraper') }}" class="btn btn-outline-warning">
+                        <i class="bi bi-cloud-download me-2"></i>爬蟲管理
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 最近註冊 -->
+    <div class="col-lg-8 mb-4">
+        <div class="card h-100 fade-in" style="animation-delay: 0.5s;">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-person-plus me-2"></i>最近註冊使用者</span>
+                <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-light">查看全部</a>
+            </div>
+            <div class="card-body">
+                {% if recent_users %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>姓名</th>
+                                <th>帳號</th>
+                                <th>身份</th>
+                                <th>註冊時間</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in recent_users %}
+                            <tr>
+                                <td>{{ user.name }}</td>
+                                <td>{{ user.username }}</td>
+                                <td>
+                                    {% if user.role.value == 'admin' %}
+                                    <span class="badge bg-danger">管理員</span>
+                                    {% elif user.role.value == 'teacher' %}
+                                    <span class="badge bg-primary">老師</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">學生</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ user.created_at.strftime('%Y/%m/%d %H:%M') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-muted">
+                    <p>尚無使用者</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

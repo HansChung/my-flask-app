@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}爬蟲管理 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h2 class="text-white mb-0">
+            <i class="bi bi-cloud-download me-2"></i>爬蟲管理
+        </h2>
+    </div>
+</div>
+
+<div class="row">
+    <!-- 大學問 -->
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 fade-in">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="bi bi-mortarboard me-2"></i>大學問</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">爬取學測落點資料</p>
+                <p><strong>來源：</strong>universitytw.com</p>
+                <p><strong>類型：</strong>學測</p>
+                
+                <div class="mb-3">
+                    <label class="form-label">學年度</label>
+                    <select class="form-select" id="year-university">
+                        {% for y in range(113, 108, -1) %}
+                        <option value="{{ y }}">{{ y }} 學年度</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <button class="btn btn-primary w-100" onclick="runScraper('university_tw', 'year-university')">
+                    <i class="bi bi-play-circle me-1"></i>開始爬取
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 甄選委員會 -->
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 fade-in" style="animation-delay: 0.1s;">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-building me-2"></i>甄選委員會</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">爬取個人申請資料</p>
+                <p><strong>來源：</strong>caac.cac.edu.tw</p>
+                <p><strong>類型：</strong>學測 (個人申請)</p>
+                
+                <div class="mb-3">
+                    <label class="form-label">學年度</label>
+                    <select class="form-select" id="year-caac">
+                        {% for y in range(113, 108, -1) %}
+                        <option value="{{ y }}">{{ y }} 學年度</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <button class="btn btn-success w-100" onclick="runScraper('caac', 'year-caac')">
+                    <i class="bi bi-play-circle me-1"></i>開始爬取
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 技專校院 -->
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 fade-in" style="animation-delay: 0.2s;">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-tools me-2"></i>技專校院招委會</h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">爬取統測落點資料</p>
+                <p><strong>來源：</strong>techadmi.edu.tw</p>
+                <p><strong>類型：</strong>統測</p>
+                
+                <div class="mb-3">
+                    <label class="form-label">學年度</label>
+                    <select class="form-select" id="year-techadmi">
+                        {% for y in range(113, 108, -1) %}
+                        <option value="{{ y }}">{{ y }} 學年度</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <button class="btn btn-info w-100" onclick="runScraper('techadmi', 'year-techadmi')">
+                    <i class="bi bi-play-circle me-1"></i>開始爬取
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 爬蟲結果 -->
+<div class="card fade-in" style="animation-delay: 0.3s;">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-terminal me-2"></i>執行紀錄</h5>
+    </div>
+    <div class="card-body">
+        <div id="scraper-log" class="bg-dark text-light p-3 rounded" style="height: 300px; overflow-y: auto; font-family: monospace;">
+            <p class="text-muted">等待執行...</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function runScraper(source, yearSelectId) {
+    const year = document.getElementById(yearSelectId).value;
+    const logDiv = document.getElementById('scraper-log');
+    
+    logDiv.innerHTML = `<p class="text-info">[${new Date().toLocaleTimeString()}] 開始爬取 ${source}，學年度：${year}...</p>`;
+    
+    try {
+        const response = await fetch('{{ url_for("admin.run_scraper") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token() }}'
+            },
+            body: JSON.stringify({
+                source: source,
+                year: parseInt(year)
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            logDiv.innerHTML += `<p class="text-success">[${new Date().toLocaleTimeString()}] ✓ ${data.message}</p>`;
+        } else {
+            logDiv.innerHTML += `<p class="text-danger">[${new Date().toLocaleTimeString()}] ✗ 錯誤：${data.message}</p>`;
+        }
+    } catch (error) {
+        logDiv.innerHTML += `<p class="text-danger">[${new Date().toLocaleTimeString()}] ✗ 請求失敗：${error.message}</p>`;
+    }
+    
+    logDiv.scrollTop = logDiv.scrollHeight;
+}
+</script>
+{% endblock %}
+

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}註冊 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card fade-in">
+            <div class="card-header text-center">
+                <h4 class="mb-0"><i class="bi bi-person-plus me-2"></i>註冊帳號</h4>
+            </div>
+            <div class="card-body p-5">
+                <form method="POST" action="{{ url_for('auth.register') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label for="username" class="form-label">帳號 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="username" name="username" required>
+                        </div>
+                        
+                        <div class="col-md-6 mb-4">
+                            <label for="name" class="form-label">姓名 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" name="email" required>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <label for="password" class="form-label">密碼 <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" id="password" name="password" required minlength="6">
+                        </div>
+                        
+                        <div class="col-md-6 mb-4">
+                            <label for="confirm_password" class="form-label">確認密碼 <span class="text-danger">*</span></label>
+                            <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="role" class="form-label">身份 <span class="text-danger">*</span></label>
+                        <select class="form-select" id="role" name="role" onchange="toggleStudentFields()">
+                            <option value="student">學生</option>
+                            <option value="teacher">老師</option>
+                        </select>
+                    </div>
+                    
+                    <div id="student-fields">
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <label for="student_id" class="form-label">學號</label>
+                                <input type="text" class="form-control" id="student_id" name="student_id">
+                            </div>
+                            
+                            <div class="col-md-6 mb-4">
+                                <label for="grade" class="form-label">年級</label>
+                                <select class="form-select" id="grade" name="grade">
+                                    <option value="">請選擇</option>
+                                    <option value="9">國三</option>
+                                    <option value="12">高三</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 py-3">
+                        <i class="bi bi-person-plus me-2"></i>註冊
+                    </button>
+                </form>
+                
+                <hr class="my-4">
+                
+                <p class="text-center mb-0">
+                    已有帳號？
+                    <a href="{{ url_for('auth.login') }}" class="text-decoration-none">立即登入</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleStudentFields() {
+    const role = document.getElementById('role').value;
+    const studentFields = document.getElementById('student-fields');
+    studentFields.style.display = role === 'student' ? 'block' : 'none';
+}
+</script>
+{% endblock %}
+

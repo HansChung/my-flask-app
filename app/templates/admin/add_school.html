@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}新增學校 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-plus-circle me-2"></i>新增學校</h4>
+            </div>
+            <div class="card-body p-5">
+                <form method="POST" action="{{ url_for('admin.add_school') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-4">
+                            <label for="code" class="form-label">學校代碼 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="code" name="code" required>
+                        </div>
+                        
+                        <div class="col-md-8 mb-4">
+                            <label for="name" class="form-label">學校名稱 <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="name" name="name" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-4">
+                            <label for="short_name" class="form-label">簡稱</label>
+                            <input type="text" class="form-control" id="short_name" name="short_name">
+                        </div>
+                        
+                        <div class="col-md-4 mb-4">
+                            <label for="school_type" class="form-label">學校類型 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="school_type" name="school_type" required>
+                                <option value="university">一般大學</option>
+                                <option value="tech_univ">科技大學</option>
+                                <option value="tech_college">技術學院</option>
+                                <option value="junior">專科</option>
+                                <option value="high_school">高中</option>
+                                <option value="vocational">高職</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4 mb-4">
+                            <label for="is_public" class="form-label">公/私立 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="is_public" name="is_public" required>
+                                <option value="true">公立</option>
+                                <option value="false">私立</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-4">
+                            <label for="city" class="form-label">所在城市</label>
+                            <input type="text" class="form-control" id="city" name="city">
+                        </div>
+                        
+                        <div class="col-md-8 mb-4">
+                            <label for="address" class="form-label">地址</label>
+                            <input type="text" class="form-control" id="address" name="address">
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="website" class="form-label">網站</label>
+                        <input type="url" class="form-control" id="website" name="website" placeholder="https://">
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-5">
+                            <i class="bi bi-check-circle me-1"></i>新增
+                        </button>
+                        <a href="{{ url_for('admin.schools') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

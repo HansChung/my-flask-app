@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+
+{% block title %}新增成績 - 落點預測系統{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card fade-in">
+            <div class="card-header">
+                <h4 class="mb-0"><i class="bi bi-plus-circle me-2"></i>新增成績</h4>
+            </div>
+            <div class="card-body p-5">
+                <form method="POST" action="{{ url_for('student.add_score') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    
+                    <!-- 基本資訊 -->
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <label for="exam_type" class="form-label">考試類型 <span class="text-danger">*</span></label>
+                            <select class="form-select" id="exam_type" name="exam_type" required onchange="toggleScoreFields()">
+                                <option value="">請選擇</option>
+                                <option value="gsat">學測</option>
+                                <option value="tve">統測</option>
+                                <option value="cap">會考</option>
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label for="exam_name" class="form-label">考試名稱</label>
+                            <input type="text" class="form-control" id="exam_name" name="exam_name" placeholder="如：第一次模擬考">
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <label for="exam_date" class="form-label">考試日期</label>
+                            <input type="date" class="form-control" id="exam_date" name="exam_date">
+                        </div>
+                    </div>
+                    
+                    <!-- 學測成績 -->
+                    <div id="gsat-fields" class="score-fields" style="display: none;">
+                        <h5 class="mb-3 border-bottom pb-2">
+                            <i class="bi bi-mortarboard me-2"></i>學測成績（級分）
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="chinese" class="form-label">國文</label>
+                                <input type="number" class="form-control" id="chinese" name="chinese" min="0" max="15">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="english" class="form-label">英文</label>
+                                <input type="number" class="form-control" id="english" name="english" min="0" max="15">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="math_a" class="form-label">數學A</label>
+                                <input type="number" class="form-control" id="math_a" name="math_a" min="0" max="15">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="math_b" class="form-label">數學B</label>
+                                <input type="number" class="form-control" id="math_b" name="math_b" min="0" max="15">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="science" class="form-label">自然</label>
+                                <input type="number" class="form-control" id="science" name="science" min="0" max="15">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="social" class="form-label">社會</label>
+                                <input type="number" class="form-control" id="social" name="social" min="0" max="15">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 統測成績 -->
+                    <div id="tve-fields" class="score-fields" style="display: none;">
+                        <h5 class="mb-3 border-bottom pb-2">
+                            <i class="bi bi-tools me-2"></i>統測成績（分數）
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="tve_category" class="form-label">群類別</label>
+                                <select class="form-select" id="tve_category" name="tve_category">
+                                    <option value="">請選擇</option>
+                                    <option value="機械群">機械群</option>
+                                    <option value="動力機械群">動力機械群</option>
+                                    <option value="電機與電子群">電機與電子群</option>
+                                    <option value="化工群">化工群</option>
+                                    <option value="土木與建築群">土木與建築群</option>
+                                    <option value="設計群">設計群</option>
+                                    <option value="商業與管理群">商業與管理群</option>
+                                    <option value="外語群">外語群</option>
+                                    <option value="餐旅群">餐旅群</option>
+                                    <option value="家政群">家政群</option>
+                                    <option value="農業群">農業群</option>
+                                    <option value="食品群">食品群</option>
+                                    <option value="衛生與護理類">衛生與護理類</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="chinese_tve" class="form-label">國文</label>
+                                <input type="number" class="form-control" id="chinese_tve" name="chinese_tve" min="0" max="100" step="0.1">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="english_tve" class="form-label">英文</label>
+                                <input type="number" class="form-control" id="english_tve" name="english_tve" min="0" max="100" step="0.1">
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="math_tve" class="form-label">數學</label>
+                                <input type="number" class="form-control" id="math_tve" name="math_tve" min="0" max="100" step="0.1">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="professional1" class="form-label">專業科目一</label>
+                                <input type="number" class="form-control" id="professional1" name="professional1" min="0" max="100" step="0.1">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="professional2" class="form-label">專業科目二</label>
+                                <input type="number" class="form-control" id="professional2" name="professional2" min="0" max="100" step="0.1">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 會考成績 -->
+                    <div id="cap-fields" class="score-fields" style="display: none;">
+                        <h5 class="mb-3 border-bottom pb-2">
+                            <i class="bi bi-building me-2"></i>會考成績（等級）
+                        </h5>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="cap_chinese" class="form-label">國文</label>
+                                <select class="form-select" id="cap_chinese" name="cap_chinese">
+                                    <option value="">請選擇</option>
+                                    <option value="A++">A++</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A">A</option>
+                                    <option value="B++">B++</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="cap_english" class="form-label">英文</label>
+                                <select class="form-select" id="cap_english" name="cap_english">
+                                    <option value="">請選擇</option>
+                                    <option value="A++">A++</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A">A</option>
+                                    <option value="B++">B++</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="cap_math" class="form-label">數學</label>
+                                <select class="form-select" id="cap_math" name="cap_math">
+                                    <option value="">請選擇</option>
+                                    <option value="A++">A++</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A">A</option>
+                                    <option value="B++">B++</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="cap_science" class="form-label">自然</label>
+                                <select class="form-select" id="cap_science" name="cap_science">
+                                    <option value="">請選擇</option>
+                                    <option value="A++">A++</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A">A</option>
+                                    <option value="B++">B++</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="cap_social" class="form-label">社會</label>
+                                <select class="form-select" id="cap_social" name="cap_social">
+                                    <option value="">請選擇</option>
+                                    <option value="A++">A++</option>
+                                    <option value="A+">A+</option>
+                                    <option value="A">A</option>
+                                    <option value="B++">B++</option>
+                                    <option value="B+">B+</option>
+                                    <option value="B">B</option>
+                                    <option value="C">C</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label for="cap_composition" class="form-label">作文（級分）</label>
+                                <select class="form-select" id="cap_composition" name="cap_composition">
+                                    <option value="">請選擇</option>
+                                    <option value="6">6 級分</option>
+                                    <option value="5">5 級分</option>
+                                    <option value="4">4 級分</option>
+                                    <option value="3">3 級分</option>
+                                    <option value="2">2 級分</option>
+                                    <option value="1">1 級分</option>
+                                    <option value="0">0 級分</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary px-5">
+                            <i class="bi bi-check-circle me-1"></i>儲存
+                        </button>
+                        <a href="{{ url_for('student.scores') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>取消
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleScoreFields() {
+    const examType = document.getElementById('exam_type').value;
+    
+    // 隱藏所有成績欄位
+    document.querySelectorAll('.score-fields').forEach(el => {
+        el.style.display = 'none';
+    });
+    
+    // 顯示對應的成績欄位
+    if (examType === 'gsat') {
+        document.getElementById('gsat-fields').style.display = 'block';
+    } else if (examType === 'tve') {
+        document.getElementById('tve-fields').style.display = 'block';
+    } else if (examType === 'cap') {
+        document.getElementById('cap-fields').style.display = 'block';
+    }
+}
+</script>
+{% endblock %}
+
