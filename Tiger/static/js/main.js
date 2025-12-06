@@ -149,6 +149,14 @@ document.addEventListener('DOMContentLoaded', function() {
     showAssignmentBtn.addEventListener('click', () => showSection('assignment'));
     showRecommendationLetterBtn.addEventListener('click', () => showSection('recommendationLetter'));
     showReadingComprehensionBtn.addEventListener('click', () => showSection('readingComprehension'));
+    
+    // 落點預測按鈕 - 導向到新頁面
+    const showPredictionBtn = document.getElementById('showPredictionBtn');
+    if (showPredictionBtn) {
+        showPredictionBtn.addEventListener('click', () => {
+            window.location.href = '/prediction/';
+        });
+    }
 
     // 初始顯示生成題目部分
     showSection('generateQuestions');
