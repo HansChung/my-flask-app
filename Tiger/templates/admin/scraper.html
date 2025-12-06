@@ -1,0 +1,361 @@
+{% extends "layout.html" %}
+{% block title %}資料爬取 - 管理介面{% endblock %}
+
+{% block content %}
+<div class="admin-container">
+    <h1>資料爬取工具</h1>
+
+    <div class="admin-nav">
+        <a href="{{ url_for('admin.admin_dashboard') }}" class="nav-link">總覽</a>
+        <a href="{{ url_for('admin.manage_departments') }}" class="nav-link">系所管理</a>
+        <a href="{{ url_for('admin.manage_scores') }}" class="nav-link">錄取分數管理</a>
+        <a href="{{ url_for('admin.manage_exam_years') }}" class="nav-link">考試年度管理</a>
+        <a href="{{ url_for('admin.import_data') }}" class="nav-link">資料匯入</a>
+        <a href="{{ url_for('scraper.scraper_index') }}" class="nav-link active">資料爬取</a>
+    </div>
+
+    <div class="scraper-section">
+        <h2>從網站爬取資料</h2>
+        <div class="info-box">
+            <p><strong>注意：</strong>此功能需要根據大考中心實際網站結構進行調整。目前為範例實作。</p>
+            <p>大考中心網站結構可能會變動，需要定期檢查和更新爬蟲程式碼。</p>
+        </div>
+        
+        <form id="scrapeWebsiteForm">
+            <div class="form-group">
+                <label>考試類型 *</label>
+                <select id="examType" required>
+                    <option value="學測">學測</option>
+                    <option value="統測">統測</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>年度 *</label>
+                <input type="number" id="year" min="2000" max="2100" required>
+            </div>
+            <div class="form-group">
+                <label>自訂 URL（可選）</label>
+                <input type="url" id="customUrl" placeholder="https://www.ceec.edu.tw/...">
+                <small>如果不填寫，將使用預設的大考中心 URL</small>
+            </div>
+            <button type="submit" class="btn-primary">開始爬取</button>
+        </form>
+        <div id="scrapeWebsiteResult" class="result-message"></div>
+    </div>
+
+    <div class="scraper-section">
+        <h2>從檔案爬取資料</h2>
+        <p>如果大考中心提供 Excel 或 CSV 檔案下載，可以使用此功能。</p>
+        
+        <form id="scrapeFileForm" enctype="multipart/form-data">
+            <div class="form-group">
+                <label>考試類型 *</label>
+                <select name="exam_type" required>
+                    <option value="學測">學測</option>
+                    <option value="統測">統測</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>年度 *</label>
+                <input type="number" name="year" min="2000" max="2100" required>
+            </div>
+            <div class="form-group">
+                <label>檔案 *</label>
+                <input type="file" name="file" accept=".xlsx,.xls,.csv" required>
+                <small>支援 Excel (.xlsx, .xls) 和 CSV (.csv) 格式</small>
+            </div>
+            <button type="submit" class="btn-primary">上傳並解析</button>
+        </form>
+        <div id="scrapeFileResult" class="result-message"></div>
+    </div>
+
+    <div class="scraper-section">
+        <h2>從 URL 下載檔案</h2>
+        <p>如果大考中心提供檔案下載連結，可以直接輸入 URL。</p>
+        
+        <form id="scrapeUrlForm">
+            <div class="form-group">
+                <label>檔案 URL *</label>
+                <input type="url" id="fileUrl" placeholder="https://www.ceec.edu.tw/files/..." required>
+            </div>
+            <div class="form-group">
+                <label>考試類型 *</label>
+                <select id="urlExamType" required>
+                    <option value="學測">學測</option>
+                    <option value="統測">統測</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>年度 *</label>
+                <input type="number" id="urlYear" min="2000" max="2100" required>
+            </div>
+            <button type="submit" class="btn-primary">下載並解析</button>
+        </form>
+        <div id="scrapeUrlResult" class="result-message"></div>
+    </div>
+
+    <div class="help-section">
+        <h2>使用說明</h2>
+        <div class="help-box">
+            <h3>方法一：從網站爬取</h3>
+            <p>直接從大考中心網站爬取資料。需要：</p>
+            <ul>
+                <li>確認大考中心網站結構</li>
+                <li>可能需要調整爬蟲程式碼以適應網站變更</li>
+                <li>遵守網站的使用條款和 robots.txt</li>
+            </ul>
+        </div>
+        
+        <div class="help-box">
+            <h3>方法二：從檔案爬取</h3>
+            <p>如果大考中心提供 Excel 或 CSV 檔案下載：</p>
+            <ul>
+                <li>下載檔案到本地</li>
+                <li>使用「從檔案爬取」功能上傳</li>
+                <li>系統會自動解析並匯入資料</li>
+            </ul>
+        </div>
+        
+        <div class="help-box">
+            <h3>方法三：從 URL 下載</h3>
+            <p>如果知道檔案的下載連結：</p>
+            <ul>
+                <li>直接輸入檔案 URL</li>
+                <li>系統會自動下載並解析</li>
+                <li>適合定期更新的資料</li>
+            </ul>
+        </div>
+        
+        <div class="warning-box">
+            <h3>⚠️ 重要提醒</h3>
+            <ul>
+                <li><strong>法律合規：</strong>請確保遵守大考中心的使用條款和相關法律規定</li>
+                <li><strong>網站變更：</strong>大考中心網站結構可能會變動，需要定期檢查和更新</li>
+                <li><strong>資料準確性：</strong>建議比對爬取的資料與官方公布的資料</li>
+                <li><strong>頻率限制：</strong>避免過於頻繁的請求，以免對伺服器造成負擔</li>
+                <li><strong>資料驗證：</strong>爬取後請檢查資料完整性</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<style>
+.scraper-section {
+    background: white;
+    padding: 20px;
+    border-radius: 5px;
+    margin-bottom: 30px;
+}
+
+.info-box {
+    background: #e7f3ff;
+    border-left: 4px solid #007bff;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 4px;
+}
+
+.info-box p {
+    margin: 5px 0;
+}
+
+.help-section {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 5px;
+}
+
+.help-box {
+    background: white;
+    padding: 15px;
+    border-radius: 5px;
+    margin-bottom: 15px;
+}
+
+.help-box h3 {
+    margin-top: 0;
+    color: #007bff;
+}
+
+.help-box ul {
+    margin: 10px 0;
+    padding-left: 20px;
+}
+
+.warning-box {
+    background: #fff3cd;
+    border-left: 4px solid #ffc107;
+    padding: 15px;
+    border-radius: 4px;
+    margin-top: 20px;
+}
+
+.warning-box h3 {
+    margin-top: 0;
+    color: #856404;
+}
+
+.warning-box ul {
+    margin: 10px 0;
+    padding-left: 20px;
+}
+
+.result-message {
+    margin-top: 15px;
+    padding: 15px;
+    border-radius: 5px;
+    display: none;
+}
+
+.result-message.success {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+    display: block;
+}
+
+.result-message.error {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+    display: block;
+}
+
+.form-group small {
+    display: block;
+    color: #666;
+    font-size: 12px;
+    margin-top: 5px;
+}
+</style>
+
+<script>
+// 從網站爬取
+document.getElementById('scrapeWebsiteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const resultDiv = document.getElementById('scrapeWebsiteResult');
+    resultDiv.className = 'result-message';
+    resultDiv.textContent = '爬取中...';
+    resultDiv.style.display = 'block';
+    
+    const data = {
+        exam_type: document.getElementById('examType').value,
+        year: parseInt(document.getElementById('year').value),
+        url: document.getElementById('customUrl').value || undefined
+    };
+    
+    try {
+        const response = await fetch('/scraper/api/scrape_website', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            resultDiv.className = 'result-message success';
+            resultDiv.innerHTML = `
+                <strong>✓ 成功！</strong><br>
+                總計：${result.count} 筆<br>
+                新增：${result.saved} 筆<br>
+                更新：${result.updated} 筆<br>
+                錯誤：${result.errors} 筆
+            `;
+        } else {
+            resultDiv.className = 'result-message error';
+            resultDiv.innerHTML = `<strong>✗ 失敗：</strong>${result.error || result.message || '未知錯誤'}`;
+        }
+    } catch (error) {
+        resultDiv.className = 'result-message error';
+        resultDiv.innerHTML = `<strong>✗ 發生錯誤：</strong>${error.message}`;
+    }
+});
+
+// 從檔案爬取
+document.getElementById('scrapeFileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const resultDiv = document.getElementById('scrapeFileResult');
+    resultDiv.className = 'result-message';
+    resultDiv.textContent = '處理中...';
+    resultDiv.style.display = 'block';
+    
+    const formData = new FormData(e.target);
+    
+    try {
+        const response = await fetch('/scraper/api/scrape_file', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            resultDiv.className = 'result-message success';
+            resultDiv.innerHTML = `
+                <strong>✓ 成功！</strong><br>
+                總計：${result.count} 筆<br>
+                新增：${result.saved} 筆<br>
+                更新：${result.updated} 筆<br>
+                錯誤：${result.errors} 筆
+            `;
+        } else {
+            resultDiv.className = 'result-message error';
+            resultDiv.innerHTML = `<strong>✗ 失敗：</strong>${result.error || result.message || '未知錯誤'}`;
+        }
+    } catch (error) {
+        resultDiv.className = 'result-message error';
+        resultDiv.innerHTML = `<strong>✗ 發生錯誤：</strong>${error.message}`;
+    }
+});
+
+// 從 URL 下載
+document.getElementById('scrapeUrlForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const resultDiv = document.getElementById('scrapeUrlResult');
+    resultDiv.className = 'result-message';
+    resultDiv.textContent = '下載中...';
+    resultDiv.style.display = 'block';
+    
+    const data = {
+        url: document.getElementById('fileUrl').value,
+        exam_type: document.getElementById('urlExamType').value,
+        year: parseInt(document.getElementById('urlYear').value)
+    };
+    
+    try {
+        const response = await fetch('/scraper/api/scrape_url', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            resultDiv.className = 'result-message success';
+            resultDiv.innerHTML = `
+                <strong>✓ 成功！</strong><br>
+                總計：${result.count} 筆<br>
+                新增：${result.saved} 筆<br>
+                更新：${result.updated} 筆<br>
+                錯誤：${result.errors} 筆
+            `;
+        } else {
+            resultDiv.className = 'result-message error';
+            resultDiv.innerHTML = `<strong>✗ 失敗：</strong>${result.error || result.message || '未知錯誤'}`;
+        }
+    } catch (error) {
+        resultDiv.className = 'result-message error';
+        resultDiv.innerHTML = `<strong>✗ 發生錯誤：</strong>${error.message}`;
+    }
+});
+
+// 設定預設年度
+document.getElementById('year').value = new Date().getFullYear();
+document.getElementById('urlYear').value = new Date().getFullYear();
+</script>
+{% endblock %}

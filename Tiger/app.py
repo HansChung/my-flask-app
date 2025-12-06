@@ -982,6 +982,14 @@ def create_app():
     except ImportError as e:
         app.logger.warning(f"無法載入管理介面路由: {str(e)}")
 
+    # 註冊爬蟲功能的 Blueprint
+    try:
+        from scraper_routes import scraper_bp
+        app.register_blueprint(scraper_bp)
+        app.logger.info("爬蟲功能路由已註冊")
+    except ImportError as e:
+        app.logger.warning(f"無法載入爬蟲功能路由: {str(e)}")
+
     return app
 
 # 創建應用實例
