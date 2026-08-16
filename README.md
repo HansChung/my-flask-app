@@ -1,129 +1,77 @@
-# 落點預測系統
+# 日安
 
-學測/統測/會考落點預測系統，整合機器學習與 AI 分析，提供精準落點預測與個人化選填建議。
+給自己用的 Apple Watch app：在手腕上打勾每天的小習慣、記心情，並把 Google 與 Outlook 的行程看成同一份。
 
-## 功能特色
+這個倉庫原本是 Flask 落點預測系統，已整份清掉，改成獨立的 watchOS 專案。
 
-- 🎯 **精準落點分析**：根據歷年數據，運用 XGBoost 機器學習模型預測錄取機率
-- 🤖 **AI 個人化建議**：串接 Ollama gpt-oss 模型，生成專屬選填策略
-- 📊 **多種考試類型**：支援學測、統測、會考
-- 👥 **班級管理**：老師可管理班級學生，追蹤落點狀況
-- 📄 **PDF 報告匯出**：一鍵匯出完整分析報告
+## 功能
 
-## 技術棧
+- **今日**：進度環 + 一點就打勾，顯示連續天數與下一件行程
+- **行程**：讀取 iPhone 系統行事曆，Google 與 Outlook 顯示在同一頁，可依來源篩選
+- **心情**：五種心情一鍵記錄
+- **習慣**：新增、刪除自己的清單
+- **錶面**：兩個複雜功能——今日進度環、下一件行程（Google / Outlook）
 
-- **後端**：Flask, SQLAlchemy, Flask-Login, Flask-Migrate
-- **爬蟲**：BeautifulSoup4, Selenium
-- **機器學習**：scikit-learn, XGBoost
-- **LLM**：Ollama API (gpt-oss:20b)
-- **PDF**：WeasyPrint
-- **前端**：Bootstrap 5, Chart.js
+第一次打開會帶入：喝水、伸展、運動、閱讀、早睡。之後可依自己的節奏改。
 
-## 安裝步驟
+## Google + Outlook 怎麼合在一起
 
-### 1. 建立虛擬環境
+兩邊服務本身不會自動合併。日安也不直接登入 Google / Microsoft，而是讀 **iPhone 系統行事曆**——你把兩個帳號加進 iPhone 後，手錶就看得到同一份行程。
 
-```bash
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-```
+1. iPhone「設定 → 行事曆 → 行事曆帳號 → 加入帳號」
+2. 加入 **Microsoft**（你的 Outlook）
+3. 加入 **Google**（你的 Gmail，或老婆分享給你的日曆）
+4. 打開系統「行事曆」App，確認兩邊行程都在
+5. 手錶會跟著同步；日安再標示來源是 Google 還是 Outlook
 
-### 2. 安裝依賴
+兩人要看到同一件家庭行程：請老婆在 Google 日曆建一個「家庭」日曆，分享給你的 Gmail 或 Outlook 信箱。你在 iPhone 打開這個日曆後，兩邊就會一起出現在日安。
 
-```bash
-pip install -r requirements.txt
-```
+## 錶面能做什麼、不能做什麼
 
-### 3. WeasyPrint 系統依賴（macOS）
+Apple **不開放第三方做完整自訂錶面**（不能做出跟系統「照片／資訊／模組」一樣整面換掉的錶面）。網路上很炫的那些，多半是：
 
-```bash
-brew install pango
-```
+- 系統錶面加上 App 的複雜功能（這是日安現在做的）
+- 或只是一個全螢幕 App，看起來像錶面，但其實要點進去，也不是真正的錶面
 
-### 4. 設定環境變數（選填）
+日安提供兩個可加到系統錶面的複雜功能：
 
-```bash
-export SECRET_KEY="your-secret-key"
-export OLLAMA_BASE_URL="http://163.13.42.189:11434"
-export OLLAMA_MODEL="gpt-oss:20b"
-```
+- **今日進度**：圓形／角落，顯示今天打勾了幾件習慣
+- **下一件行程**：方形／內嵌／圓形，顯示 Google 或 Outlook 的下一件事
 
-### 5. 初始化資料庫
+加到錶面：長按錶面 → 編輯 → 點一個複雜功能位置 → 選「日安」。資訊面、模組、資訊模組這類格子多的錶面最好看。
 
-```bash
-flask db init
-flask db migrate
-flask db upgrade
-```
+App Groups（`group.com.hanschung.Nichian`）用來把資料同步到錶面。若 Xcode Signing 失敗，到兩個 target 的 Signing & Capabilities 都加上同一個 App Group，並選你的 Team。
 
-### 6. 執行應用程式
+## 在 Mac 上跑起來
 
-```bash
-python run.py
-```
+這台雲端環境沒有 Xcode，沒辦法在這裡編譯或裝到手錶。請用 Mac：
 
-開啟瀏覽器訪問 http://localhost:5000
+1. 安裝 [Xcode](https://developer.apple.com/xcode/)（建議 16 或更新）
+2. 打開 `Nichian/Nichian.xcodeproj`
+3. 上方 scheme 選 **Nichian**，裝置選 Apple Watch 模擬器，或你的實體手錶
+4. Signing & Capabilities 裡選你的 Apple ID Team（免費帳號即可裝到自己的錶）
+5. 按 Run
+
+最低系統：watchOS 10。這是 Watch-only app，不需要 iPhone 配套 App。
 
 ## 專案結構
 
 ```
-examPrediction/
-├── app/
-│   ├── __init__.py          # Flask app factory
-│   ├── config.py            # 設定檔
-│   ├── models/              # 資料庫模型
-│   │   ├── user.py          # 使用者（學生/老師/管理員）
-│   │   ├── school.py        # 學校/科系資料
-│   │   ├── score.py         # 歷年落點分數
-│   │   └── prediction.py    # 預測紀錄
-│   ├── routes/              # 路由
-│   │   ├── auth.py          # 登入/註冊
-│   │   ├── student.py       # 學生功能
-│   │   ├── teacher.py       # 老師/班級管理
-│   │   └── admin.py         # 管理員後台
-│   ├── services/            # 核心服務
-│   │   ├── scraper/         # 爬蟲模組
-│   │   ├── ml_engine.py     # ML 預測引擎
-│   │   ├── llm_service.py   # Ollama LLM 串接
-│   │   └── pdf_generator.py # PDF 報告生成
-│   └── templates/           # Jinja2 模板
-├── data/                    # 資料目錄
-│   ├── uploads/             # 上傳檔案
-│   ├── models/              # ML 模型
-│   └── scraped/             # 爬蟲資料
-├── instance/                # 資料庫檔案
-├── requirements.txt
-└── run.py
+Nichian/
+├── Nichian.xcodeproj
+├── Shared/WatchSnapshot.swift
+├── Nichian Watch Widgets/
+└── Nichian Watch App/
+    ├── NichianApp.swift
+    ├── ContentView.swift
+    ├── Models.swift
+    ├── TodayView.swift
+    ├── CalendarStore.swift
+    ├── CalendarView.swift
+    ├── MoodView.swift
+    └── HabitsView.swift
 ```
 
-## 使用者角色
+## 之後想加的方向
 
-1. **學生**：輸入成績、查看落點預測、匯出 PDF 報告
-2. **老師**：管理班級、查看學生預測結果、匯出班級報告
-3. **管理員**：管理使用者、學校資料、執行爬蟲
-
-## Ollama LLM 設定
-
-系統預設連接到 `http://163.13.42.189:11434`，使用 `gpt-oss:20b` 模型。
-
-確認 Ollama 服務可用：
-```bash
-curl http://163.13.42.189:11434/api/tags
-```
-
-## 資料來源
-
-- 大學問 (universitytw.com) - 學測落點
-- 甄選委員會 (caac.cac.edu.tw) - 個人申請
-- 技專校院招生委員會 (techadmi.edu.tw) - 統測
-
-## 注意事項
-
-- 預測結果僅供參考，實際錄取以各校放榜為準
-- 首次使用需匯入歷年落點資料或執行爬蟲
-- WeasyPrint 需要系統安裝 Pango 庫
-
-## License
-
-MIT License
-
+行程提醒，或在手錶上新增行程。你說要什麼，再往上加就好。
