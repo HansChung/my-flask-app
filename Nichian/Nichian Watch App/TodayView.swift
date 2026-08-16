@@ -4,6 +4,7 @@ import WatchKit
 
 struct TodayView: View {
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var calendars: CalendarStore
     @Query(sort: \Habit.sortOrder) private var habits: [Habit]
 
     private var doneCount: Int {
@@ -19,6 +20,12 @@ struct TodayView: View {
             List {
                 Section {
                     progressHeader
+                }
+
+                if let next = calendars.nextUpcoming {
+                    Section("下一件") {
+                        EventRow(item: next)
+                    }
                 }
 
                 if habits.isEmpty {

@@ -13,6 +13,8 @@
 		A21000000000000000000004 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* TodayView.swift */; };
 		A21000000000000000000005 /* MoodView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000005 /* MoodView.swift */; };
 		A21000000000000000000006 /* HabitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* HabitsView.swift */; };
+		A21000000000000000000009 /* CalendarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000009 /* CalendarStore.swift */; };
+		A2100000000000000000000A /* CalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000000A /* CalendarView.swift */; };
 		A21000000000000000000007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000007 /* Assets.xcassets */; };
 		A21000000000000000000008 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* Preview Assets.xcassets */; };
 /* End PBXBuildFile section */
@@ -25,6 +27,8 @@
 		A20000000000000000000004 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		A20000000000000000000005 /* MoodView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodView.swift; sourceTree = "<group>"; };
 		A20000000000000000000006 /* HabitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsView.swift; sourceTree = "<group>"; };
+		A20000000000000000000009 /* CalendarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarStore.swift; sourceTree = "<group>"; };
+		A2000000000000000000000A /* CalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarView.swift; sourceTree = "<group>"; };
 		A20000000000000000000007 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000008 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -65,6 +69,8 @@
 				A20000000000000000000004 /* TodayView.swift */,
 				A20000000000000000000005 /* MoodView.swift */,
 				A20000000000000000000006 /* HabitsView.swift */,
+				A20000000000000000000009 /* CalendarStore.swift */,
+				A2000000000000000000000A /* CalendarView.swift */,
 				A20000000000000000000007 /* Assets.xcassets */,
 				A1000000000000000000000D /* Preview Content */,
 			);
@@ -156,6 +162,8 @@
 				A21000000000000000000004 /* TodayView.swift in Sources */,
 				A21000000000000000000005 /* MoodView.swift in Sources */,
 				A21000000000000000000006 /* HabitsView.swift in Sources */,
+				A21000000000000000000009 /* CalendarStore.swift in Sources */,
+				A2100000000000000000000A /* CalendarView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -293,6 +301,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "日安";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "日安會讀取 iPhone 上的行事曆，把 Google 與 Outlook 的行程顯示在同一頁。";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "日安會讀取 iPhone 上的行事曆，把 Google 與 Outlook 的行程顯示在同一頁。";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKWatchOnly = YES;
@@ -325,6 +335,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "日安";
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.lifestyle";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "日安會讀取 iPhone 上的行事曆，把 Google 與 Outlook 的行程顯示在同一頁。";
+				INFOPLIST_KEY_NSCalendarsUsageDescription = "日安會讀取 iPhone 上的行事曆，把 Google 與 Outlook 的行程顯示在同一頁。";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
 				INFOPLIST_KEY_WKApplication = YES;
 				INFOPLIST_KEY_WKWatchOnly = YES;
